@@ -226,7 +226,7 @@
       </div>
     </div>
 
-    <!-- iPhone Thumb Controls -->
+    <!-- Thumb Controls -->
     <div
       id="touch-controls"
       class="fixed bottom-0 left-0 right-0 z-20 flex items-end justify-between px-3.5 pointer-events-none"
@@ -303,7 +303,7 @@
     >
       <div class="glass-panel rounded-3xl p-6 sm:p-7 max-w-sm w-full text-center border-[#56e1ff]/55">
         <div class="inline-block px-3 py-1 rounded-full bg-[#56e1ff]/15 border border-[#56e1ff]/45 text-[#56e1ff] text-xs font-extrabold tracking-widest uppercase mb-3">
-          Открытый Неоновый Мир • iPhone
+          Открытый Неоновый Мир
         </div>
         <h1
           class="text-3xl sm:text-4xl font-black tracking-tight text-white"
@@ -455,20 +455,6 @@
   </div>
 
   <script>
-    /**
-     * Неоновый Мир — Погоня
-     * Single-file 2D top-down neon driving & police pursuit game for iPhone portrait screens.
-     * - Infinite procedural open-world highway grid with zero buildings/houses.
-     * - Camera centered smoothly on the player's car.
-     * - Fair fault detection: if a traffic car hits the player (when player isn't ramming) or hits
-     *   another traffic car, the offender is blamed (no player wanted stars) and police are sent to it.
-     *   If the player hits a traffic car while driving/ramming, player gets +1 wanted star and popup.
-     * - Police explosions: colliding with ANY car (traffic, another cop, or player) triggers a fiery
-     *   explosion with shockwaves, fire particles, smoke, burn marks, screen shake, sound, and +$1,000.
-     * - Missions: green '$' beacons award +$5,000 and spawn a new beacon.
-     * - Arrest / Game Over: catching and pinning the player fills the arrest meter to 100% and opens
-     *   'АРЕСТОВАН! ВЫ ПРОИГРАЛИ' with stats and 'ИГРАТЬ СНОВА'.
-     */
     (function () {
       try {
         const canvas = document.getElementById("game-canvas");
@@ -680,7 +666,6 @@
           isBoosting: false
         };
 
-        // Smooth camera state centered on player
         const camera = {
           x: 0,
           y: 0
@@ -945,7 +930,6 @@
             });
           }
 
-          // Blast impulse on nearby player car
           const dPlayer = Math.hypot(player.x - x, player.y - y);
           if (dPlayer < 220 && dPlayer > 1) {
             const push = ((220 - dPlayer) / 220) * 220;
@@ -1226,7 +1210,7 @@
               continue;
             }
 
-            // Traffic vs traffic collision -> faster/moving car is at fault, police dispatched to offender
+            // Traffic vs traffic collision -> faster/moving car is at fault
             for (let k = i + 1; k < trafficCars.length; k++) {
               const other = trafficCars[k];
               if (other.respawn > 0 || other.hitCooldown > 0) continue;
@@ -1237,10 +1221,10 @@
                 const uxTT = dxTT / dTT;
                 const uyTT = dyTT / dTT;
 
-                car.x -= uxTT * 5;
-                car.y -= uyTT * 5;
-                other.x += uxTT * 5;
-                other.y += uyTT * 5;
+                car.x -= uxTT * 6;
+                car.y -= uyTT * 6;
+                other.x += uxTT * 6;
+                other.y += uyTT * 6;
 
                 const offender = Math.hypot(car.vx, car.vy) >= Math.hypot(other.vx, other.vy) ? car : other;
                 const victim = offender === car ? other : car;
@@ -1250,53 +1234,55 @@
                 victim.vx += uxTT * 120;
                 victim.vy += uyTT * 120;
 
-                car.hitCooldown = 1.0;
-                other.hitCooldown = 1.0;
+                car.hitCooldown = 1.25;
+                other.hitCooldown = 1.25;
                 audio.playCrash();
                 dispatchPoliceToOffender(offender);
                 addPopup(offender.x, offender.y - 20, "ВИНОВНИК! КОПЫ К НЕМУ", "#ffd166");
               }
             }
 
-            // Player vs traffic collision
+            // Player vs traffic collision (честное определение виновника по векторам скорости)
             if (carsCollide(player.x, player.y, player.w, player.h, car.x, car.y, car.w, car.h)) {
               const dx = (car.x - player.x) || 1;
               const dy = (car.y - player.y) || 0;
               const d = Math.hypot(dx, dy) || 1;
-              const ux = dx / d;
+              const ux = dx / d; // вектор от игрока к машине трафика
               const uy = dy / d;
 
-              player.x -= ux * 6;
-              player.y -= uy * 6;
-              car.x += ux * 8;
-              car.y += uy * 8;
+              player.x -= ux * 8;
+              player.y -= uy * 8;
+              car.x += ux * 10;
+              car.y += uy * 10;
 
-              const relVx = car.vx - player.vx;
-              const relVy = car.vy - player.vy;
-              const closingSpeed = relVx * (-ux) + relVy * (-uy);
+              // Проекция скорости игрока в сторону другой машины
+              const playerTowardCar = player.vx * ux + player.vy * uy;
+              // Проекция скорости другой машины в сторону игрока
+              const carTowardPlayer = -(car.vx * ux + car.vy * uy);
+
               const pSpd = Math.hypot(player.vx, player.vy);
-              const cSpd = Math.hypot(car.vx, car.vy);
 
+              // Игрок виноват ТОЛЬКО когда сам активно влетает в машину быстрее, чем она в него
               const playerIsRamming =
-                (input.gas || player.isBoosting) &&
-                pSpd > 135 &&
-                closingSpeed < cSpd * 0.65;
+                playerTowardCar > 120 &&
+                playerTowardCar > carTowardPlayer + 45 &&
+                (player.isBoosting || (input.gas && pSpd > 170));
 
-              const impact = Math.max(150, Math.hypot(player.vx - car.vx, player.vy - car.vy) * 0.85);
-              car.vx += ux * impact * 1.15;
-              car.vy += uy * impact * 1.15;
-              player.vx -= ux * impact * 0.45;
-              player.vy -= uy * impact * 0.45;
+              const impact = Math.max(140, Math.hypot(player.vx - car.vx, player.vy - car.vy) * 0.8);
+              car.vx += ux * impact * 1.1;
+              car.vy += uy * impact * 1.1;
+              player.vx -= ux * impact * 0.35;
+              player.vy -= uy * impact * 0.35;
 
-              if (car.hitCooldown === 0) {
-                car.hitCooldown = 1.0;
-                screenShake = Math.max(screenShake, 9);
+              if (car.hitCooldown <= 0) {
+                car.hitCooldown = 1.25;
+                screenShake = Math.max(screenShake, 8);
                 audio.playCrash();
 
                 if (playerIsRamming) {
-                  crashFlash = 0.22;
+                  crashFlash = 0.2;
                   addPlayerStar(1);
-                  addPopup(player.x, player.y - 22, "БАБАХ! +1★", "#ff5c7c");
+                  addPopup(player.x, player.y - 22, "ТЫ ВЛЕТЕЛ! +1★", "#ff5c7c");
                 } else {
                   dispatchPoliceToOffender(car);
                   addPopup(car.x, car.y - 22, "ОН ВИНОВАТ! КОПЫ К НЕМУ", "#56e1ff");
@@ -1372,10 +1358,10 @@
                 const ey = (cop.y + tCar.y) / 2;
                 triggerVehicleExplosion(ex, ey, tCar.color);
                 cop.active = false;
-                cop.respawn = 3.8;
+                cop.respawn = 5.5;
                 cop.targetType = "player";
                 cop.targetRef = null;
-                tCar.respawn = 3.5;
+                tCar.respawn = 5.0;
                 tCar.offenderTimer = 0;
                 addPopup(ex, ey - 22, "ВЗРЫВ! +$1 000", "#ff9f1c");
                 blewUp = true;
@@ -1393,11 +1379,11 @@
                 const ey = (cop.y + other.y) / 2;
                 triggerVehicleExplosion(ex, ey, "#38bdf8");
                 cop.active = false;
-                cop.respawn = 3.8;
+                cop.respawn = 5.5;
                 cop.targetType = "player";
                 cop.targetRef = null;
                 other.active = false;
-                other.respawn = 4.2;
+                other.respawn = 6.0;
                 other.targetType = "player";
                 other.targetRef = null;
                 addPopup(ex, ey - 22, "ДВОЙНОЙ ВЗРЫВ! +$1 000", "#ffd166");
@@ -1413,7 +1399,7 @@
               const ey = (cop.y + player.y) / 2;
               triggerVehicleExplosion(ex, ey, "#ff3b6b");
               cop.active = false;
-              cop.respawn = 4.0;
+              cop.respawn = 5.0;
               cop.targetType = "player";
               cop.targetRef = null;
 
@@ -1463,7 +1449,6 @@
             }
           }
 
-          // Smooth camera centered on player
           const camSmooth = 1 - Math.pow(0.0005, dt);
           camera.x += (player.x - camera.x) * camSmooth;
           camera.y += (player.y - camera.y) * camSmooth;
@@ -1569,7 +1554,6 @@
           ctx.save();
           ctx.translate(-viewLeft + shakeX, -viewTop + shakeY);
 
-          // Open neon grid lines (no buildings/houses)
           const minorStep = 160;
           const startMX = Math.floor(viewLeft / minorStep) * minorStep;
           const endMX = viewLeft + vw + minorStep;
@@ -1589,7 +1573,6 @@
           }
           ctx.stroke();
 
-          // Procedural infinite road markings & highways
           const firstRX = Math.floor((viewLeft - ROAD_WIDTH) / ROAD_SPACING) * ROAD_SPACING;
           const lastRX = Math.ceil((viewLeft + vw + ROAD_WIDTH) / ROAD_SPACING) * ROAD_SPACING;
           const firstRY = Math.floor((viewTop - ROAD_WIDTH) / ROAD_SPACING) * ROAD_SPACING;
@@ -1643,7 +1626,6 @@
             ctx.restore();
           }
 
-          // Passable neon intersection rings
           for (let ix = firstRX; ix <= lastRX; ix += ROAD_SPACING) {
             for (let iy = firstRY; iy <= lastRY; iy += ROAD_SPACING) {
               const h = hashCell(ix / ROAD_SPACING, iy / ROAD_SPACING);
@@ -1658,12 +1640,10 @@
             }
           }
 
-          // Edge bounds neon border
           ctx.strokeStyle = "#ff4fd8";
           ctx.lineWidth = 8;
           ctx.strokeRect(-WORLD_BOUND, -WORLD_BOUND, WORLD_BOUND * 2, WORLD_BOUND * 2);
 
-          // Explosion burn marks
           for (let i = 0; i < burnMarks.length; i++) {
             const bm = burnMarks[i];
             ctx.save();
@@ -1679,14 +1659,12 @@
             ctx.restore();
           }
 
-          // Drift/nitro skid marks
           for (let i = 0; i < skidMarks.length; i++) {
             const s = skidMarks[i];
             ctx.fillStyle = `rgba(255, 79, 216, ${s.alpha * 0.45})`;
             ctx.fillRect(s.x - 2, s.y - 2, 4, 4);
           }
 
-          // Green '$' mission beacon
           const pulse = 25 + Math.sin(performance.now() / 160) * 6;
           ctx.save();
           ctx.fillStyle = "rgba(77, 255, 145, 0.16)";
@@ -1707,7 +1685,6 @@
           ctx.fillText("$", missionBeacon.x, missionBeacon.y + 1);
           ctx.restore();
 
-          // Traffic cars
           for (let i = 0; i < trafficCars.length; i++) {
             const c = trafficCars[i];
             if (c.respawn > 0) continue;
@@ -1723,17 +1700,14 @@
             }
           }
 
-          // Police cars
           for (let i = 0; i < policeCars.length; i++) {
             const cop = policeCars[i];
             if (!cop.active || cop.respawn > 0) continue;
             drawCar(cop.x, cop.y, cop.angle, cop.w, cop.h, "#ffffff", true, false);
           }
 
-          // Player car
           drawCar(player.x, player.y, player.angle, player.w, player.h, player.color, false, player.isBoosting);
 
-          // Shockwave rings
           for (let i = 0; i < shockwaves.length; i++) {
             const sw = shockwaves[i];
             ctx.save();
@@ -1748,7 +1722,6 @@
             ctx.restore();
           }
 
-          // Fire & smoke particles
           for (let i = 0; i < particles.length; i++) {
             const pt = particles[i];
             ctx.save();
@@ -1764,7 +1737,6 @@
             ctx.restore();
           }
 
-          // Floating popups
           for (let i = 0; i < popups.length; i++) {
             const p = popups[i];
             ctx.save();
@@ -1780,7 +1752,6 @@
 
           ctx.restore();
 
-          // Edge directional indicator for mission beacon
           const dxT = missionBeacon.x - camera.x;
           const dyT = missionBeacon.y - camera.y;
           if (Math.abs(dxT) > vw * 0.44 || Math.abs(dyT) > vh * 0.44) {
@@ -1821,18 +1792,14 @@
             lastTime = now;
             update(dt, now);
             render();
-          } catch (e) {
-            // Keep animation loop resilient
-          }
+          } catch (e) {}
           requestAnimationFrame(loop);
         }
 
         syncSoundUI();
         resetGame();
         requestAnimationFrame(loop);
-      } catch (initErr) {
-        // Fallback initialization guard
-      }
+      } catch (initErr) {}
     })();
   </script>
 </body>

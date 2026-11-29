@@ -37,5 +37,5 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: neon-game-apk
+          name: humanpolice
           path: android/app/build/outputs/apk/debug/app-debug.apk

@@ -1,0 +1,1839 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Неоновый Мир — Погоня</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap');
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      background-color: #05040e;
+      color: #ffffff;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: none;
+    }
+
+    #game-container {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #070514;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .glass-panel {
+      background: rgba(13, 9, 32, 0.8);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(86, 225, 255, 0.36);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.48), inset 0 0 12px rgba(255, 79, 216, 0.08);
+    }
+
+    .touch-btn {
+      border-radius: 22px;
+      background: rgba(16, 12, 38, 0.8);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 2px solid rgba(86, 225, 255, 0.55);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55), 0 0 14px rgba(86, 225, 255, 0.22);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      font-weight: 900;
+      transition: transform 0.06s ease, background-color 0.06s ease, border-color 0.06s ease, box-shadow 0.06s ease;
+    }
+
+    .touch-btn.active {
+      transform: scale(0.92);
+      background: rgba(86, 225, 255, 0.34);
+      border-color: #56e1ff;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6), 0 0 24px rgba(86, 225, 255, 0.78);
+    }
+
+    .touch-gas {
+      border-color: rgba(77, 255, 145, 0.72);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55), 0 0 16px rgba(77, 255, 145, 0.25);
+    }
+
+    .touch-gas.active {
+      background: rgba(77, 255, 145, 0.36);
+      border-color: #4dff91;
+      box-shadow: 0 0 26px rgba(77, 255, 145, 0.85);
+    }
+
+    .touch-brake {
+      border-color: rgba(255, 92, 124, 0.68);
+    }
+
+    .touch-brake.active {
+      background: rgba(255, 92, 124, 0.38);
+      border-color: #ff5c7c;
+      box-shadow: 0 0 24px rgba(255, 92, 124, 0.85);
+    }
+
+    .touch-nitro {
+      border-color: rgba(255, 79, 216, 0.75);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55), 0 0 16px rgba(255, 79, 216, 0.3);
+    }
+
+    .touch-nitro.active {
+      background: rgba(255, 79, 216, 0.42);
+      border-color: #ff4fd8;
+      box-shadow: 0 0 28px rgba(255, 79, 216, 0.9);
+    }
+
+    @keyframes sirenFlash {
+      0%, 100% { box-shadow: inset 0 0 44px rgba(255, 42, 95, 0.42); }
+      50% { box-shadow: inset 0 0 44px rgba(56, 189, 248, 0.42); }
+    }
+
+    .siren-ring {
+      animation: sirenFlash 0.45s infinite;
+    }
+
+    input[type="range"] {
+      accent-color: #56e1ff;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container">
+    <!-- Main 2D Canvas centered smoothly on player's car -->
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Siren border flash during active police pursuit -->
+    <div id="siren-overlay" class="fixed inset-0 pointer-events-none z-10 hidden siren-ring"></div>
+
+    <!-- Top HUD -->
+    <header
+      class="fixed top-0 left-0 right-0 z-20 flex items-start justify-between px-3.5 pointer-events-none"
+      style="padding-top: max(12px, env(safe-area-inset-top));"
+    >
+      <div class="glass-panel rounded-2xl px-3.5 py-2.5 min-w-[172px] max-w-[65%]">
+        <div class="flex items-baseline justify-between gap-2">
+          <span
+            id="hud-cash"
+            class="text-2xl font-black tracking-tight text-[#4dff91] leading-none tabular-nums"
+            style="text-shadow: 0 0 12px rgba(77, 255, 145, 0.65);"
+          >
+            $0
+          </span>
+          <span id="hud-speed" class="text-xs font-bold text-[#94a3b8] tabular-nums">
+            0 км/ч
+          </span>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 mt-1.5">
+          <span
+            id="hud-stars"
+            class="text-lg tracking-wider text-[#ffd166] leading-none"
+            style="text-shadow: 0 0 10px rgba(255, 209, 102, 0.7);"
+          >
+            ☆☆☆☆☆
+          </span>
+          <span id="hud-explosions" class="text-xs font-extrabold text-[#ff9f1c] tabular-nums">
+            💥 0
+          </span>
+        </div>
+
+        <div class="mt-1.5 pt-1.5 border-t border-white/10 flex items-center justify-between gap-2 text-[11px]">
+          <span id="hud-status" class="text-[#56e1ff] font-bold truncate">
+            МИССИЯ: МАЯК $
+          </span>
+          <span id="hud-target" class="font-extrabold text-[#4dff91] tabular-nums shrink-0">
+            +$5 000 • 180м
+          </span>
+        </div>
+      </div>
+
+      <div class="flex flex-col items-end gap-2 pointer-events-auto">
+        <div class="glass-panel rounded-xl px-2.5 py-1.5 text-[10px] font-extrabold tracking-wider uppercase text-[#56e1ff]">
+          БЕСКОНЕЧНЫЙ ТРЕК
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button
+            id="hud-mute-btn"
+            type="button"
+            aria-label="Звук"
+            class="glass-panel rounded-xl w-9 h-9 flex items-center justify-center text-sm active:scale-90 transition"
+          >
+            🔊
+          </button>
+          <button
+            id="hud-settings-btn"
+            type="button"
+            aria-label="Настройки"
+            class="glass-panel rounded-xl w-9 h-9 flex items-center justify-center text-sm active:scale-90 transition"
+          >
+            ⚙
+          </button>
+          <button
+            id="hud-restart-btn"
+            type="button"
+            aria-label="Рестарт"
+            class="glass-panel rounded-xl px-2.5 h-9 flex items-center justify-center text-xs font-black text-white/90 active:scale-90 transition"
+          >
+            РЕСТАРТ
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Arrest progress meter when police catch and pin player -->
+    <div
+      id="arrest-banner"
+      class="fixed left-1/2 -translate-x-1/2 z-20 pointer-events-none hidden w-[244px] sm:w-[280px]"
+      style="top: calc(max(12px, env(safe-area-inset-top)) + 110px);"
+    >
+      <div class="glass-panel border-[#ff3b6b] rounded-2xl px-3.5 py-2 text-center shadow-[0_0_24px_rgba(255,59,107,0.55)]">
+        <div class="text-xs font-black tracking-wider uppercase text-[#ff5c7c] animate-pulse">
+          🚨 ПОЛИЦИЯ ЗАДЕРЖИВАЕТ!
+        </div>
+        <div class="w-full h-2.5 bg-black/60 rounded-full overflow-hidden mt-1.5 border border-white/15">
+          <div
+            id="arrest-bar"
+            class="h-full bg-gradient-to-r from-[#ff3b6b] via-[#ff85a1] to-[#38bdf8]"
+            style="width: 0%;"
+          ></div>
+        </div>
+        <div class="text-[10px] text-white/80 font-semibold mt-1">
+          Жмите ГАЗ или НИТРО, чтобы оторваться!
+        </div>
+      </div>
+    </div>
+
+    <!-- iPhone Thumb Controls -->
+    <div
+      id="touch-controls"
+      class="fixed bottom-0 left-0 right-0 z-20 flex items-end justify-between px-3.5 pointer-events-none"
+      style="padding-bottom: max(14px, env(safe-area-inset-bottom));"
+    >
+      <!-- Left: Left/Right Steer Buttons -->
+      <div class="flex items-center gap-3 pointer-events-auto">
+        <button
+          id="btn-left"
+          type="button"
+          aria-label="Поворот влево"
+          class="touch-btn w-[72px] h-[72px] sm:w-[80px] sm:h-[80px]"
+        >
+          <span class="text-2xl leading-none">◀</span>
+          <span class="text-[10px] font-extrabold tracking-wider text-white/75 mt-1">ВЛЕВО</span>
+        </button>
+
+        <button
+          id="btn-right"
+          type="button"
+          aria-label="Поворот вправо"
+          class="touch-btn w-[72px] h-[72px] sm:w-[80px] sm:h-[80px]"
+        >
+          <span class="text-2xl leading-none">▶</span>
+          <span class="text-[10px] font-extrabold tracking-wider text-white/75 mt-1">ВПРАВО</span>
+        </button>
+      </div>
+
+      <!-- Right: Nitro, Brake, Gas -->
+      <div class="flex flex-col items-end gap-2.5 pointer-events-auto">
+        <button
+          id="btn-nitro"
+          type="button"
+          aria-label="Нитро"
+          class="touch-btn touch-nitro px-3.5 py-2 min-w-[116px]"
+        >
+          <div class="flex items-center gap-1.5">
+            <span class="text-sm">⚡</span>
+            <span class="text-xs font-black tracking-wider">НИТРО</span>
+          </div>
+          <div class="w-full h-1.5 bg-black/50 rounded-full overflow-hidden mt-1">
+            <div id="nitro-bar" class="h-full bg-[#ff4fd8]" style="width: 100%;"></div>
+          </div>
+        </button>
+
+        <div class="flex items-end gap-3">
+          <button
+            id="btn-brake"
+            type="button"
+            aria-label="Тормоз"
+            class="touch-btn touch-brake w-[68px] h-[72px] sm:w-[76px] sm:h-[80px]"
+          >
+            <span class="text-xl leading-none">▼</span>
+            <span class="text-[9px] font-extrabold tracking-wider text-[#ff8fa3] mt-1">ТОРМОЗ</span>
+          </button>
+
+          <button
+            id="btn-gas"
+            type="button"
+            aria-label="Газ"
+            class="touch-btn touch-gas w-[82px] h-[86px] sm:w-[92px] sm:h-[96px]"
+          >
+            <span class="text-2xl leading-none">▲</span>
+            <span class="text-xs font-black tracking-wider text-[#4dff91] mt-1">ГАЗ</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Start Menu Modal -->
+    <div
+      id="start-modal"
+      class="fixed inset-0 z-30 flex items-center justify-center p-5 bg-[#05040e]/85 backdrop-blur-md"
+    >
+      <div class="glass-panel rounded-3xl p-6 sm:p-7 max-w-sm w-full text-center border-[#56e1ff]/55">
+        <div class="inline-block px-3 py-1 rounded-full bg-[#56e1ff]/15 border border-[#56e1ff]/45 text-[#56e1ff] text-xs font-extrabold tracking-widest uppercase mb-3">
+          Открытый Неоновый Мир • iPhone
+        </div>
+        <h1
+          class="text-3xl sm:text-4xl font-black tracking-tight text-white"
+          style="text-shadow: 0 0 20px rgba(86, 225, 255, 0.65);"
+        >
+          NEON PURSUIT
+        </h1>
+        <p class="text-sm text-[#c4bee2] mt-3 leading-relaxed">
+          Бесконечный неоновый асфальт без домов и зданий! Собирайте зелёные маяки <span class="text-[#4dff91] font-bold">+$5 000</span>. Если в вас врезается другое авто — виновато оно и к нему едет полиция. Столкновение полиции с любым авто вызывает <span class="text-[#ff9f1c] font-bold">ВЗРЫВ</span>!
+        </p>
+
+        <div class="flex flex-col gap-2.5 mt-5">
+          <button
+            id="menu-start-btn"
+            type="button"
+            class="w-full py-4 rounded-2xl font-black text-base tracking-wider uppercase text-[#070512] bg-gradient-to-r from-[#4dff91] via-[#56e1ff] to-[#ff4fd8] shadow-[0_0_26px_rgba(86,225,255,0.6)] active:scale-95 transition"
+          >
+            НАЧАТЬ ИГРУ
+          </button>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <button
+              id="menu-settings-btn"
+              type="button"
+              class="py-3 rounded-2xl font-extrabold text-xs tracking-wider uppercase bg-white/10 border border-white/20 text-white active:scale-95 transition"
+            >
+              ⚙ НАСТРОЙКИ
+            </button>
+            <button
+              id="menu-mute-btn"
+              type="button"
+              class="py-3 rounded-2xl font-extrabold text-xs tracking-wider uppercase bg-white/10 border border-white/20 text-white active:scale-95 transition"
+            >
+              🔊 ЗВУК: ВКЛ
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div
+      id="settings-modal"
+      class="fixed inset-0 z-40 hidden items-center justify-center p-5 bg-[#05040e]/88 backdrop-blur-md"
+    >
+      <div class="glass-panel rounded-3xl p-6 max-w-sm w-full border-[#56e1ff]/50">
+        <h2 class="text-2xl font-black tracking-tight text-white text-center">НАСТРОЙКИ</h2>
+
+        <div class="mt-5 space-y-4 text-sm">
+          <div class="flex items-center justify-between bg-black/35 rounded-2xl p-3.5 border border-white/10">
+            <div>
+              <div class="font-bold text-white">Звук (Web Audio)</div>
+              <div class="text-xs text-[#b9b2dc]">Двигатель, сирена, взрывы и $</div>
+            </div>
+            <button
+              id="setting-sound-toggle"
+              type="button"
+              class="px-3.5 py-2 rounded-xl font-black text-xs uppercase bg-[#4dff91] text-[#070512] active:scale-95 transition"
+            >
+              ВКЛ
+            </button>
+          </div>
+
+          <div class="bg-black/35 rounded-2xl p-3.5 border border-white/10">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-white">Громкость эффектов</span>
+              <span id="setting-volume-label" class="text-xs font-extrabold text-[#56e1ff] tabular-nums">75%</span>
+            </div>
+            <input
+              id="setting-volume-slider"
+              type="range"
+              min="0"
+              max="100"
+              value="75"
+              class="w-full mt-2.5"
+            />
+          </div>
+
+          <div class="bg-black/35 rounded-2xl p-3.5 border border-white/10">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-white">Чувствительность руля</span>
+              <span id="setting-steer-label" class="text-xs font-extrabold text-[#ff4fd8] tabular-nums">100%</span>
+            </div>
+            <input
+              id="setting-steer-slider"
+              type="range"
+              min="60"
+              max="150"
+              value="100"
+              class="w-full mt-2.5"
+            />
+          </div>
+        </div>
+
+        <button
+          id="settings-close-btn"
+          type="button"
+          class="mt-6 w-full py-3.5 rounded-2xl font-black text-sm tracking-wider uppercase bg-gradient-to-r from-[#56e1ff] to-[#ff4fd8] text-[#070512] active:scale-95 transition"
+        >
+          ГОТОВО
+        </button>
+      </div>
+    </div>
+
+    <!-- Game Over / Arrested Modal -->
+    <div
+      id="gameover-modal"
+      class="fixed inset-0 z-40 hidden items-center justify-center p-5 bg-[#09030e]/90 backdrop-blur-lg"
+    >
+      <div class="glass-panel border-[#ff3b6b] rounded-3xl p-6 sm:p-7 max-w-sm w-full text-center shadow-[0_0_40px_rgba(255,59,107,0.45)]">
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#ff3b6b]/20 border border-[#ff3b6b]/50 text-[#ff5c7c] text-xs font-black tracking-widest uppercase">
+          🚨 ПОЛИЦИЯ ПОЙМАЛА ВАС
+        </div>
+        <h2
+          class="text-3xl sm:text-4xl font-black tracking-tight text-[#ff4d79] mt-2.5"
+          style="text-shadow: 0 0 20px rgba(255, 77, 121, 0.7);"
+        >
+          АРЕСТОВАН! ВЫ ПРОИГРАЛИ
+        </h2>
+
+        <div class="grid grid-cols-2 gap-2.5 mt-5 text-left">
+          <div class="bg-black/45 rounded-2xl p-3 border border-white/10">
+            <div class="text-[11px] text-[#b9b2dc] font-semibold">ДЕНЬГИ</div>
+            <div id="stat-cash" class="text-lg font-black text-[#4dff91] mt-0.5 tabular-nums">$0</div>
+          </div>
+          <div class="bg-black/45 rounded-2xl p-3 border border-white/10">
+            <div class="text-[11px] text-[#b9b2dc] font-semibold">ВЗРЫВОВ КОПОВ</div>
+            <div id="stat-explosions" class="text-lg font-black text-[#ff9f1c] mt-0.5 tabular-nums">0</div>
+          </div>
+          <div class="bg-black/45 rounded-2xl p-3 border border-white/10">
+            <div class="text-[11px] text-[#b9b2dc] font-semibold">ВРЕМЯ</div>
+            <div id="stat-time" class="text-lg font-black text-white mt-0.5 tabular-nums">00:00</div>
+          </div>
+          <div class="bg-black/45 rounded-2xl p-3 border border-white/10">
+            <div class="text-[11px] text-[#b9b2dc] font-semibold">МАКС. РОЗЫСК</div>
+            <div id="stat-stars" class="text-base font-black text-[#ffd166] mt-0.5">☆☆☆☆☆</div>
+          </div>
+        </div>
+
+        <button
+          id="gameover-retry-btn"
+          type="button"
+          class="mt-6 w-full py-4 rounded-2xl font-black text-base tracking-wider uppercase text-white bg-gradient-to-r from-[#ff3b6b] to-[#ff4fd8] shadow-[0_0_24px_rgba(255,59,107,0.65)] active:scale-95 transition"
+        >
+          ИГРАТЬ СНОВА
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Неоновый Мир — Погоня
+     * Single-file 2D top-down neon driving & police pursuit game for iPhone portrait screens.
+     * - Infinite procedural open-world highway grid with zero buildings/houses.
+     * - Camera centered smoothly on the player's car.
+     * - Fair fault detection: if a traffic car hits the player (when player isn't ramming) or hits
+     *   another traffic car, the offender is blamed (no player wanted stars) and police are sent to it.
+     *   If the player hits a traffic car while driving/ramming, player gets +1 wanted star and popup.
+     * - Police explosions: colliding with ANY car (traffic, another cop, or player) triggers a fiery
+     *   explosion with shockwaves, fire particles, smoke, burn marks, screen shake, sound, and +$1,000.
+     * - Missions: green '$' beacons award +$5,000 and spawn a new beacon.
+     * - Arrest / Game Over: catching and pinning the player fills the arrest meter to 100% and opens
+     *   'АРЕСТОВАН! ВЫ ПРОИГРАЛИ' with stats and 'ИГРАТЬ СНОВА'.
+     */
+    (function () {
+      try {
+        const canvas = document.getElementById("game-canvas");
+        const ctx = canvas.getContext("2d");
+
+        const cashEl = document.getElementById("hud-cash");
+        const speedEl = document.getElementById("hud-speed");
+        const starsEl = document.getElementById("hud-stars");
+        const explosionsEl = document.getElementById("hud-explosions");
+        const statusEl = document.getElementById("hud-status");
+        const targetEl = document.getElementById("hud-target");
+        const sirenOverlay = document.getElementById("siren-overlay");
+        const arrestBanner = document.getElementById("arrest-banner");
+        const arrestBar = document.getElementById("arrest-bar");
+        const nitroBar = document.getElementById("nitro-bar");
+
+        const startModal = document.getElementById("start-modal");
+        const settingsModal = document.getElementById("settings-modal");
+        const gameoverModal = document.getElementById("gameover-modal");
+
+        const hudMuteBtn = document.getElementById("hud-mute-btn");
+        const menuMuteBtn = document.getElementById("menu-mute-btn");
+        const settingSoundToggle = document.getElementById("setting-sound-toggle");
+        const volumeSlider = document.getElementById("setting-volume-slider");
+        const volumeLabel = document.getElementById("setting-volume-label");
+        const steerSlider = document.getElementById("setting-steer-slider");
+        const steerLabel = document.getElementById("setting-steer-label");
+
+        const statCashEl = document.getElementById("stat-cash");
+        const statExplosionsEl = document.getElementById("stat-explosions");
+        const statTimeEl = document.getElementById("stat-time");
+        const statStarsEl = document.getElementById("stat-stars");
+
+        const ROAD_SPACING = 640;
+        const ROAD_WIDTH = 148;
+        const WORLD_BOUND = 12000;
+        const NEON_COLORS = ["#ff4fd8", "#56e1ff", "#b86bff", "#4dff91", "#ffd166"];
+
+        const settings = {
+          muted: false,
+          volume: 0.75,
+          steerFactor: 1.0
+        };
+
+        function hashCell(ix, iy) {
+          let n = Math.imul(ix, 374761393) + Math.imul(iy, 668265263);
+          n = (n ^ (n >>> 13)) >>> 0;
+          n = Math.imul(n, 1274126177) >>> 0;
+          return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
+        }
+
+        // ==========================================
+        // 1. SYNTHESIZED WEB AUDIO SOUND ENGINE
+        // ==========================================
+        const audio = {
+          ctx: null,
+          lastSiren: 0,
+          sirenPhase: 0,
+          lastEngine: 0,
+
+          init() {
+            try {
+              if (!this.ctx) {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (AudioCtx) {
+                  this.ctx = new AudioCtx();
+                }
+              }
+              if (this.ctx && this.ctx.state === "suspended") {
+                this.ctx.resume().catch(() => {});
+              }
+            } catch (e) {}
+          },
+
+          playTone(freq, type, duration, baseVol, slideTo = null) {
+            if (settings.muted || settings.volume <= 0 || !this.ctx) return;
+            try {
+              const now = this.ctx.currentTime;
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              const vol = Math.max(0.001, baseVol * settings.volume);
+              osc.type = type;
+              osc.frequency.setValueAtTime(freq, now);
+              if (slideTo) {
+                osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + duration);
+              }
+              gain.gain.setValueAtTime(vol, now);
+              gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+              osc.connect(gain);
+              gain.connect(this.ctx.destination);
+              osc.start(now);
+              osc.stop(now + duration);
+            } catch (e) {}
+          },
+
+          playCash() {
+            this.playTone(587.33, "sine", 0.12, 0.16);
+            setTimeout(() => this.playTone(880, "triangle", 0.22, 0.18), 75);
+          },
+
+          playCrash() {
+            this.playTone(140, "sawtooth", 0.22, 0.18, 42);
+          },
+
+          playExplosion() {
+            if (settings.muted || settings.volume <= 0 || !this.ctx) return;
+            this.playTone(125, "sawtooth", 0.5, 0.28, 22);
+            this.playTone(72, "square", 0.36, 0.16, 28);
+            try {
+              const now = this.ctx.currentTime;
+              const len = Math.floor(this.ctx.sampleRate * 0.48);
+              const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+              const data = buf.getChannelData(0);
+              for (let i = 0; i < len; i++) {
+                data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.35));
+              }
+              const src = this.ctx.createBufferSource();
+              src.buffer = buf;
+              const filter = this.ctx.createBiquadFilter();
+              filter.type = "lowpass";
+              filter.frequency.setValueAtTime(920, now);
+              filter.frequency.exponentialRampToValueAtTime(120, now + 0.48);
+              const g = this.ctx.createGain();
+              g.gain.setValueAtTime(Math.max(0.001, 0.26 * settings.volume), now);
+              g.gain.exponentialRampToValueAtTime(0.0008, now + 0.48);
+              src.connect(filter);
+              filter.connect(g);
+              g.connect(this.ctx.destination);
+              src.start(now);
+            } catch (e) {}
+          },
+
+          playNitro() {
+            this.playTone(220, "sawtooth", 0.16, 0.09, 460);
+          },
+
+          playBusted() {
+            this.playTone(310, "sawtooth", 0.24, 0.2, 175);
+            setTimeout(() => this.playTone(190, "sawtooth", 0.4, 0.22, 85), 210);
+          },
+
+          updateContinuous(speedMag, hasPursuit, nowMs) {
+            if (settings.muted || settings.volume <= 0 || !this.ctx) return;
+
+            if (nowMs - this.lastEngine > 110 && speedMag > 20) {
+              this.lastEngine = nowMs;
+              const pitch = 46 + Math.min(95, speedMag * 0.17);
+              this.playTone(pitch, "triangle", 0.11, 0.03);
+            }
+
+            if (hasPursuit && nowMs - this.lastSiren > 350) {
+              this.lastSiren = nowMs;
+              this.sirenPhase = 1 - this.sirenPhase;
+              this.playTone(this.sirenPhase === 0 ? 700 : 525, "triangle", 0.26, 0.048);
+            }
+          }
+        };
+
+        function syncSoundUI() {
+          hudMuteBtn.textContent = settings.muted ? "🔇" : "🔊";
+          menuMuteBtn.textContent = settings.muted ? "🔇 ЗВУК: ВЫКЛ" : "🔊 ЗВУК: ВКЛ";
+          settingSoundToggle.textContent = settings.muted ? "ВЫКЛ" : "ВКЛ";
+          settingSoundToggle.className = settings.muted
+            ? "px-3.5 py-2 rounded-xl font-black text-xs uppercase bg-white/15 text-white/80 active:scale-95 transition"
+            : "px-3.5 py-2 rounded-xl font-black text-xs uppercase bg-[#4dff91] text-[#070512] active:scale-95 transition";
+        }
+
+        function toggleMute() {
+          audio.init();
+          settings.muted = !settings.muted;
+          syncSoundUI();
+        }
+
+        // ==========================================
+        // 2. GAME STATE & ENTITIES
+        // ==========================================
+        let gameState = "menu"; // 'menu' | 'playing' | 'gameover'
+        let modalBeforeSettings = null;
+
+        let cash = 0;
+        let policeExplosions = 0;
+        let wanted = 0;
+        let maxWanted = 0;
+        let wantedTimer = 0;
+        let arrestProgress = 0;
+        let elapsedSeconds = 0;
+        let screenShake = 0;
+        let crashFlash = 0;
+        let nitroTick = 0;
+
+        const input = {
+          left: false,
+          right: false,
+          gas: false,
+          brake: false,
+          nitro: false
+        };
+
+        const player = {
+          x: 0,
+          y: 0,
+          vx: 0,
+          vy: 0,
+          angle: -Math.PI / 2,
+          w: 24,
+          h: 44,
+          color: "#ff4fd8",
+          nitro: 100,
+          isBoosting: false
+        };
+
+        // Smooth camera state centered on player
+        const camera = {
+          x: 0,
+          y: 0
+        };
+
+        let missionBeacon = {
+          x: 0,
+          y: -640,
+          reward: 5000
+        };
+
+        const trafficCars = [];
+        const policeCars = [];
+        const shockwaves = [];
+        const particles = [];
+        const skidMarks = [];
+        const burnMarks = [];
+        const popups = [];
+
+        function formatMoney(v) {
+          return "$" + Math.max(0, Math.floor(v)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+        }
+
+        function spawnNewBeacon() {
+          const ang = Math.random() * Math.PI * 2;
+          const dist = 560 + Math.random() * 560;
+          const rawX = Math.max(-WORLD_BOUND + 300, Math.min(WORLD_BOUND - 300, player.x + Math.cos(ang) * dist));
+          const rawY = Math.max(-WORLD_BOUND + 300, Math.min(WORLD_BOUND - 300, player.y + Math.sin(ang) * dist));
+
+          const snapX = Math.round(rawX / ROAD_SPACING) * ROAD_SPACING;
+          const snapY = Math.round(rawY / ROAD_SPACING) * ROAD_SPACING;
+
+          missionBeacon = {
+            x: snapX,
+            y: snapY,
+            reward: 5000
+          };
+        }
+
+        function createTrafficCar(idx, farSpawn = true) {
+          const horizontal = idx % 2 === 0;
+          const dir = idx % 4 < 2 ? 1 : -1;
+          const laneOffset = 34;
+          const baseSpeed = 165 + (idx % 4) * 32;
+
+          const ang = Math.random() * Math.PI * 2;
+          const radius = farSpawn ? 780 + Math.random() * 520 : 260 + Math.random() * 750;
+          const approxX = player.x + Math.cos(ang) * radius;
+          const approxY = player.y + Math.sin(ang) * radius;
+
+          const roadX = Math.round(approxX / ROAD_SPACING) * ROAD_SPACING;
+          const roadY = Math.round(approxY / ROAD_SPACING) * ROAD_SPACING;
+
+          if (horizontal) {
+            return {
+              id: idx,
+              horizontal: true,
+              x: approxX,
+              y: roadY + (dir > 0 ? laneOffset : -laneOffset),
+              vx: baseSpeed * dir,
+              vy: 0,
+              angle: dir > 0 ? 0 : Math.PI,
+              baseSpeed,
+              w: 44,
+              h: 22,
+              color: NEON_COLORS[(idx + 1) % NEON_COLORS.length],
+              hitCooldown: 0,
+              respawn: 0,
+              offenderTimer: 0
+            };
+          } else {
+            return {
+              id: idx,
+              horizontal: false,
+              x: roadX + (dir > 0 ? -laneOffset : laneOffset),
+              y: approxY,
+              vx: 0,
+              vy: baseSpeed * dir,
+              angle: dir > 0 ? Math.PI / 2 : -Math.PI / 2,
+              baseSpeed,
+              w: 22,
+              h: 44,
+              color: NEON_COLORS[(idx + 2) % NEON_COLORS.length],
+              hitCooldown: 0,
+              respawn: 0,
+              offenderTimer: 0
+            };
+          }
+        }
+
+        function spawnPoliceCar(cop, suspectCar = null) {
+          const focusX = suspectCar ? suspectCar.x : player.x;
+          const focusY = suspectCar ? suspectCar.y : player.y;
+          const ang = Math.random() * Math.PI * 2;
+          const rad = 520 + Math.random() * 240;
+
+          cop.x = focusX + Math.cos(ang) * rad;
+          cop.y = focusY + Math.sin(ang) * rad;
+          cop.vx = 0;
+          cop.vy = 0;
+          cop.angle = Math.atan2(focusY - cop.y, focusX - cop.x);
+          cop.active = true;
+          cop.respawn = 0;
+          cop.ramCooldown = 0;
+          cop.targetType = suspectCar ? "suspect" : "player";
+          cop.targetRef = suspectCar || null;
+        }
+
+        function resetGame() {
+          cash = 0;
+          policeExplosions = 0;
+          wanted = 0;
+          maxWanted = 0;
+          wantedTimer = 0;
+          arrestProgress = 0;
+          elapsedSeconds = 0;
+          screenShake = 0;
+          crashFlash = 0;
+
+          player.x = 0;
+          player.y = 0;
+          player.vx = 0;
+          player.vy = 0;
+          player.angle = -Math.PI / 2;
+          player.nitro = 100;
+          player.isBoosting = false;
+
+          camera.x = 0;
+          camera.y = 0;
+
+          trafficCars.length = 0;
+          for (let i = 0; i < 24; i++) {
+            trafficCars.push(createTrafficCar(i, false));
+          }
+
+          policeCars.length = 0;
+          for (let i = 0; i < 6; i++) {
+            policeCars.push({
+              id: i,
+              active: false,
+              respawn: 0,
+              x: 0,
+              y: 0,
+              vx: 0,
+              vy: 0,
+              angle: 0,
+              speed: 270 + i * 16,
+              w: 24,
+              h: 44,
+              ramCooldown: 0,
+              targetType: "player",
+              targetRef: null
+            });
+          }
+
+          shockwaves.length = 0;
+          particles.length = 0;
+          skidMarks.length = 0;
+          burnMarks.length = 0;
+          popups.length = 0;
+
+          spawnNewBeacon();
+          sirenOverlay.classList.add("hidden");
+          arrestBanner.classList.add("hidden");
+          gameoverModal.classList.add("hidden");
+          gameoverModal.classList.remove("flex");
+          updateHUD();
+        }
+
+        function updateHUD() {
+          cashEl.textContent = formatMoney(cash);
+          starsEl.textContent = "★".repeat(wanted) + "☆".repeat(5 - wanted);
+          explosionsEl.textContent = `💥 ${policeExplosions}`;
+
+          const spdMag = Math.hypot(player.vx, player.vy);
+          speedEl.textContent = `${Math.round(spdMag * 0.42)} км/ч`;
+
+          const distMeters = Math.round(Math.hypot(missionBeacon.x - player.x, missionBeacon.y - player.y) / 6);
+          targetEl.textContent = `+$5 000 • ${distMeters}м`;
+          nitroBar.style.width = `${Math.round(player.nitro)}%`;
+
+          if (wanted > 0) {
+            statusEl.textContent = `ПОГОНЯ • РОЗЫСК ${wanted}★`;
+            statusEl.style.color = "#ff5c7c";
+          } else {
+            const hasOffender = trafficCars.some((c) => c.respawn <= 0 && c.offenderTimer > 0);
+            statusEl.textContent = hasOffender ? "КОПЫ К НАРУШИТЕЛЮ" : "МИССИЯ: МАЯК $";
+            statusEl.style.color = hasOffender ? "#ffd166" : "#56e1ff";
+          }
+        }
+
+        function addPopup(x, y, text, color) {
+          popups.push({ x, y, text, color, alpha: 1, vy: -52 });
+        }
+
+        function addPlayerStar(amount = 1) {
+          wanted = Math.min(5, wanted + amount);
+          maxWanted = Math.max(maxWanted, wanted);
+          wantedTimer = 13.0;
+          sirenOverlay.classList.remove("hidden");
+          updateHUD();
+        }
+
+        function dispatchPoliceToOffender(offender) {
+          offender.offenderTimer = 12.0;
+          let unit = policeCars.find((c) => !c.active && c.respawn <= 0);
+          if (!unit) {
+            unit = policeCars.find((c) => c.respawn <= 0 && c.targetType !== "player");
+          }
+          if (unit) {
+            spawnPoliceCar(unit, offender);
+          }
+        }
+
+        function triggerVehicleExplosion(x, y, accentColor = "#ff9f1c") {
+          audio.playExplosion();
+          screenShake = Math.max(screenShake, 22);
+          crashFlash = 0.25;
+          policeExplosions += 1;
+          cash += 1000;
+
+          burnMarks.push({
+            x,
+            y,
+            radius: 34 + Math.random() * 12,
+            alpha: 0.72
+          });
+          if (burnMarks.length > 50) burnMarks.shift();
+
+          shockwaves.push({
+            x,
+            y,
+            radius: 10,
+            maxRadius: 175,
+            color: "#ff9f1c",
+            alpha: 0.95
+          });
+          shockwaves.push({
+            x,
+            y,
+            radius: 6,
+            maxRadius: 120,
+            color: "#38bdf8",
+            alpha: 0.85
+          });
+
+          const palette = ["#ffffff", "#ffd166", "#ff9f1c", "#ff3b6b", accentColor];
+          for (let i = 0; i < 40; i++) {
+            const ang = Math.random() * Math.PI * 2;
+            const spd = 65 + Math.random() * 420;
+            const isSmoke = i >= 30;
+            particles.push({
+              x,
+              y,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd,
+              size: isSmoke ? 10 + Math.random() * 11 : 3.5 + Math.random() * 6.5,
+              color: isSmoke ? "#1e1a30" : palette[i % palette.length],
+              alpha: 1,
+              decay: isSmoke ? 0.75 + Math.random() * 0.4 : 1.2 + Math.random() * 1.0,
+              isSmoke
+            });
+          }
+
+          // Blast impulse on nearby player car
+          const dPlayer = Math.hypot(player.x - x, player.y - y);
+          if (dPlayer < 220 && dPlayer > 1) {
+            const push = ((220 - dPlayer) / 220) * 220;
+            const a = Math.atan2(player.y - y, player.x - x);
+            player.vx += Math.cos(a) * push;
+            player.vy += Math.sin(a) * push;
+          }
+        }
+
+        function triggerArrestGameOver() {
+          gameState = "gameover";
+          audio.playBusted();
+          sirenOverlay.classList.add("hidden");
+          arrestBanner.classList.add("hidden");
+
+          input.left = input.right = input.gas = input.brake = input.nitro = false;
+          document.querySelectorAll(".touch-btn").forEach((b) => b.classList.remove("active"));
+
+          const mins = String(Math.floor(elapsedSeconds / 60)).padStart(2, "0");
+          const secs = String(Math.floor(elapsedSeconds % 60)).padStart(2, "0");
+
+          statCashEl.textContent = formatMoney(cash);
+          statExplosionsEl.textContent = String(policeExplosions);
+          statTimeEl.textContent = `${mins}:${secs}`;
+          statStarsEl.textContent = "★".repeat(maxWanted) + "☆".repeat(5 - maxWanted);
+
+          gameoverModal.classList.remove("hidden");
+          gameoverModal.classList.add("flex");
+        }
+
+        function carsCollide(ax, ay, aw, ah, bx, by, bw, bh) {
+          const rA = (aw + ah) * 0.27;
+          const rB = (bw + bh) * 0.27;
+          return Math.hypot(ax - bx, ay - by) < (rA + rB);
+        }
+
+        // ==========================================
+        // 3. RESPONSIVE CANVAS & UI / INPUT BINDINGS
+        // ==========================================
+        function resizeCanvas() {
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          canvas.width = Math.floor(window.innerWidth * dpr);
+          canvas.height = Math.floor(window.innerHeight * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        window.addEventListener("resize", resizeCanvas);
+        resizeCanvas();
+
+        function bindTouchButton(id, key) {
+          const el = document.getElementById(id);
+          if (!el) return;
+          const onDown = (e) => {
+            e.preventDefault();
+            audio.init();
+            input[key] = true;
+            el.classList.add("active");
+          };
+          const onUp = (e) => {
+            e.preventDefault();
+            input[key] = false;
+            el.classList.remove("active");
+          };
+          el.addEventListener("touchstart", onDown, { passive: false });
+          el.addEventListener("touchend", onUp, { passive: false });
+          el.addEventListener("touchcancel", onUp, { passive: false });
+          el.addEventListener("mousedown", onDown);
+          window.addEventListener("mouseup", onUp);
+        }
+
+        bindTouchButton("btn-left", "left");
+        bindTouchButton("btn-right", "right");
+        bindTouchButton("btn-gas", "gas");
+        bindTouchButton("btn-brake", "brake");
+        bindTouchButton("btn-nitro", "nitro");
+
+        window.addEventListener("keydown", (e) => {
+          if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A" || e.key === "ф" || e.key === "Ф") input.left = true;
+          if (e.key === "ArrowRight" || e.key === "d" || e.key === "D" || e.key === "в" || e.key === "В") input.right = true;
+          if (e.key === "ArrowUp" || e.key === "w" || e.key === "W" || e.key === "ц" || e.key === "Ц") input.gas = true;
+          if (e.key === "ArrowDown" || e.key === "s" || e.key === "S" || e.key === "ы" || e.key === "Ы" || e.key === "і" || e.key === "І") input.brake = true;
+          if (e.key === " ") input.nitro = true;
+        });
+
+        window.addEventListener("keyup", (e) => {
+          if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A" || e.key === "ф" || e.key === "Ф") input.left = false;
+          if (e.key === "ArrowRight" || e.key === "d" || e.key === "D" || e.key === "в" || e.key === "В") input.right = false;
+          if (e.key === "ArrowUp" || e.key === "w" || e.key === "W" || e.key === "ц" || e.key === "Ц") input.gas = false;
+          if (e.key === "ArrowDown" || e.key === "s" || e.key === "S" || e.key === "ы" || e.key === "Ы" || e.key === "і" || e.key === "І") input.brake = false;
+          if (e.key === " ") input.nitro = false;
+        });
+
+        function openSettings() {
+          audio.init();
+          if (!startModal.classList.contains("hidden")) {
+            modalBeforeSettings = "menu";
+            startModal.classList.add("hidden");
+          } else if (!gameoverModal.classList.contains("hidden")) {
+            modalBeforeSettings = "gameover";
+            gameoverModal.classList.add("hidden");
+            gameoverModal.classList.remove("flex");
+          } else {
+            modalBeforeSettings = null;
+          }
+          settingsModal.classList.remove("hidden");
+          settingsModal.classList.add("flex");
+        }
+
+        function closeSettings() {
+          settingsModal.classList.add("hidden");
+          settingsModal.classList.remove("flex");
+          if (modalBeforeSettings === "menu") {
+            startModal.classList.remove("hidden");
+          } else if (modalBeforeSettings === "gameover") {
+            gameoverModal.classList.remove("hidden");
+            gameoverModal.classList.add("flex");
+          }
+          modalBeforeSettings = null;
+        }
+
+        document.getElementById("menu-start-btn").addEventListener("click", () => {
+          audio.init();
+          startModal.classList.add("hidden");
+          resetGame();
+          gameState = "playing";
+        });
+
+        document.getElementById("menu-settings-btn").addEventListener("click", openSettings);
+        document.getElementById("hud-settings-btn").addEventListener("click", openSettings);
+        document.getElementById("settings-close-btn").addEventListener("click", closeSettings);
+
+        hudMuteBtn.addEventListener("click", toggleMute);
+        menuMuteBtn.addEventListener("click", toggleMute);
+        settingSoundToggle.addEventListener("click", toggleMute);
+
+        volumeSlider.addEventListener("input", (e) => {
+          const val = Number(e.target.value);
+          settings.volume = val / 100;
+          volumeLabel.textContent = `${val}%`;
+          if (val > 0 && settings.muted) {
+            settings.muted = false;
+            syncSoundUI();
+          }
+        });
+
+        steerSlider.addEventListener("input", (e) => {
+          const val = Number(e.target.value);
+          settings.steerFactor = val / 100;
+          steerLabel.textContent = `${val}%`;
+        });
+
+        document.getElementById("hud-restart-btn").addEventListener("click", () => {
+          audio.init();
+          startModal.classList.add("hidden");
+          settingsModal.classList.add("hidden");
+          settingsModal.classList.remove("flex");
+          resetGame();
+          gameState = "playing";
+        });
+
+        document.getElementById("gameover-retry-btn").addEventListener("click", () => {
+          audio.init();
+          resetGame();
+          gameState = "playing";
+        });
+
+        // ==========================================
+        // 4. PHYSICS, FAULT LOGIC & EXPLOSIONS
+        // ==========================================
+        function update(dt, nowMs) {
+          if (gameState !== "playing") return;
+
+          elapsedSeconds += dt;
+          if (nitroTick > 0) nitroTick -= dt;
+
+          const speedMag = Math.hypot(player.vx, player.vy);
+          player.isBoosting = input.nitro && player.nitro > 4 && (input.gas || speedMag > 45);
+
+          if (player.isBoosting) {
+            player.nitro = Math.max(0, player.nitro - 34 * dt);
+            if (nitroTick <= 0) {
+              audio.playNitro();
+              nitroTick = 0.28;
+            }
+          } else {
+            player.nitro = Math.min(100, player.nitro + 18 * dt);
+          }
+
+          const fx = Math.cos(player.angle);
+          const fy = Math.sin(player.angle);
+          const rx = -fy;
+          const ry = fx;
+
+          let forwardVel = player.vx * fx + player.vy * fy;
+          let lateralVel = player.vx * rx + player.vy * ry;
+
+          if (speedMag > 12) {
+            const steerDir = forwardVel >= -5 ? 1 : -1;
+            const steerRate = 3.55 * settings.steerFactor * Math.min(1, speedMag / 95 + 0.35);
+            if (input.left) player.angle -= steerRate * dt * steerDir;
+            if (input.right) player.angle += steerRate * dt * steerDir;
+          }
+
+          const accel = player.isBoosting ? 820 : 520;
+          const maxFwd = player.isBoosting ? 580 : 410;
+
+          if (input.gas || player.isBoosting) {
+            forwardVel += accel * dt;
+          } else if (input.brake) {
+            forwardVel -= 500 * dt;
+          } else {
+            forwardVel *= Math.pow(0.28, dt);
+          }
+
+          forwardVel = Math.max(-190, Math.min(maxFwd, forwardVel));
+          const grip = ((input.left || input.right) && Math.abs(forwardVel) > 190) ? 0.04 : 0.002;
+          lateralVel *= Math.pow(grip, dt);
+
+          const nfx = Math.cos(player.angle);
+          const nfy = Math.sin(player.angle);
+          const nrx = -nfy;
+          const nry = nfx;
+
+          player.vx = nfx * forwardVel + nrx * lateralVel;
+          player.vy = nfy * forwardVel + nry * lateralVel;
+
+          if ((player.isBoosting || Math.abs(lateralVel) > 40) && Math.random() < 0.65) {
+            skidMarks.push({
+              x: player.x - nfx * 16,
+              y: player.y - nfy * 16,
+              alpha: 0.42
+            });
+            if (skidMarks.length > 140) skidMarks.shift();
+          }
+
+          player.x = Math.max(-WORLD_BOUND, Math.min(WORLD_BOUND, player.x + player.vx * dt));
+          player.y = Math.max(-WORLD_BOUND, Math.min(WORLD_BOUND, player.y + player.vy * dt));
+
+          if (Math.hypot(missionBeacon.x - player.x, missionBeacon.y - player.y) > 2200) {
+            spawnNewBeacon();
+          }
+
+          // Collect green '$' mission beacon (+$5,000)
+          if (Math.hypot(player.x - missionBeacon.x, player.y - missionBeacon.y) < 54) {
+            cash += missionBeacon.reward;
+            audio.playCash();
+            addPopup(missionBeacon.x, missionBeacon.y - 16, "+$5 000", "#4dff91");
+            spawnNewBeacon();
+          }
+
+          // Traffic updates & fault detection
+          for (let i = 0; i < trafficCars.length; i++) {
+            const car = trafficCars[i];
+            if (car.respawn > 0) {
+              car.respawn -= dt;
+              if (car.respawn <= 0) {
+                trafficCars[i] = createTrafficCar(car.id, true);
+              }
+              continue;
+            }
+
+            if (car.hitCooldown > 0) car.hitCooldown = Math.max(0, car.hitCooldown - dt);
+            if (car.offenderTimer > 0) car.offenderTimer = Math.max(0, car.offenderTimer - dt);
+
+            const targetVx = car.horizontal ? Math.sign(car.vx || 1) * car.baseSpeed : 0;
+            const targetVy = !car.horizontal ? Math.sign(car.vy || 1) * car.baseSpeed : 0;
+            car.vx += (targetVx - car.vx) * Math.min(1, dt * 1.4);
+            car.vy += (targetVy - car.vy) * Math.min(1, dt * 1.4);
+            if (Math.hypot(car.vx, car.vy) > 15) {
+              car.angle = Math.atan2(car.vy, car.vx);
+            }
+
+            car.x += car.vx * dt;
+            car.y += car.vy * dt;
+
+            if (Math.hypot(car.x - player.x, car.y - player.y) > 1650) {
+              trafficCars[i] = createTrafficCar(car.id, true);
+              continue;
+            }
+
+            // Traffic vs traffic collision -> faster/moving car is at fault, police dispatched to offender
+            for (let k = i + 1; k < trafficCars.length; k++) {
+              const other = trafficCars[k];
+              if (other.respawn > 0 || other.hitCooldown > 0) continue;
+              if (carsCollide(car.x, car.y, car.w, car.h, other.x, other.y, other.w, other.h)) {
+                const dxTT = (other.x - car.x) || 1;
+                const dyTT = (other.y - car.y) || 0;
+                const dTT = Math.hypot(dxTT, dyTT) || 1;
+                const uxTT = dxTT / dTT;
+                const uyTT = dyTT / dTT;
+
+                car.x -= uxTT * 5;
+                car.y -= uyTT * 5;
+                other.x += uxTT * 5;
+                other.y += uyTT * 5;
+
+                const offender = Math.hypot(car.vx, car.vy) >= Math.hypot(other.vx, other.vy) ? car : other;
+                const victim = offender === car ? other : car;
+
+                offender.vx = -offender.vx * 0.55;
+                offender.vy = -offender.vy * 0.55;
+                victim.vx += uxTT * 120;
+                victim.vy += uyTT * 120;
+
+                car.hitCooldown = 1.0;
+                other.hitCooldown = 1.0;
+                audio.playCrash();
+                dispatchPoliceToOffender(offender);
+                addPopup(offender.x, offender.y - 20, "ВИНОВНИК! КОПЫ К НЕМУ", "#ffd166");
+              }
+            }
+
+            // Player vs traffic collision
+            if (carsCollide(player.x, player.y, player.w, player.h, car.x, car.y, car.w, car.h)) {
+              const dx = (car.x - player.x) || 1;
+              const dy = (car.y - player.y) || 0;
+              const d = Math.hypot(dx, dy) || 1;
+              const ux = dx / d;
+              const uy = dy / d;
+
+              player.x -= ux * 6;
+              player.y -= uy * 6;
+              car.x += ux * 8;
+              car.y += uy * 8;
+
+              const relVx = car.vx - player.vx;
+              const relVy = car.vy - player.vy;
+              const closingSpeed = relVx * (-ux) + relVy * (-uy);
+              const pSpd = Math.hypot(player.vx, player.vy);
+              const cSpd = Math.hypot(car.vx, car.vy);
+
+              const playerIsRamming =
+                (input.gas || player.isBoosting) &&
+                pSpd > 135 &&
+                closingSpeed < cSpd * 0.65;
+
+              const impact = Math.max(150, Math.hypot(player.vx - car.vx, player.vy - car.vy) * 0.85);
+              car.vx += ux * impact * 1.15;
+              car.vy += uy * impact * 1.15;
+              player.vx -= ux * impact * 0.45;
+              player.vy -= uy * impact * 0.45;
+
+              if (car.hitCooldown === 0) {
+                car.hitCooldown = 1.0;
+                screenShake = Math.max(screenShake, 9);
+                audio.playCrash();
+
+                if (playerIsRamming) {
+                  crashFlash = 0.22;
+                  addPlayerStar(1);
+                  addPopup(player.x, player.y - 22, "БАБАХ! +1★", "#ff5c7c");
+                } else {
+                  dispatchPoliceToOffender(car);
+                  addPopup(car.x, car.y - 22, "ОН ВИНОВАТ! КОПЫ К НЕМУ", "#56e1ff");
+                }
+              }
+            }
+          }
+
+          // Police pursuit & explosions upon colliding with ANY vehicle
+          let closeCops = 0;
+          let nearestCopDist = Infinity;
+
+          for (let i = 0; i < policeCars.length; i++) {
+            const cop = policeCars[i];
+            if (cop.respawn > 0) {
+              cop.respawn -= dt;
+              continue;
+            }
+
+            const suspect = cop.targetRef;
+            const chasingSuspect =
+              cop.targetType === "suspect" &&
+              suspect &&
+              suspect.respawn <= 0 &&
+              suspect.offenderTimer > 0 &&
+              Math.hypot(suspect.x - player.x, suspect.y - player.y) < 1550;
+
+            const shouldBeActive = chasingSuspect || i < Math.min(6, wanted + (wanted > 0 ? 1 : 0));
+            if (!shouldBeActive) {
+              cop.active = false;
+              cop.targetType = "player";
+              cop.targetRef = null;
+              continue;
+            }
+
+            if (!cop.active || Math.hypot(cop.x - player.x, cop.y - player.y) > 1750) {
+              spawnPoliceCar(cop, chasingSuspect ? suspect : null);
+            }
+
+            if (cop.ramCooldown > 0) cop.ramCooldown = Math.max(0, cop.ramCooldown - dt);
+
+            const tx = chasingSuspect ? suspect.x + suspect.vx * 0.2 : player.x + player.vx * 0.24;
+            const ty = chasingSuspect ? suspect.y + suspect.vy * 0.2 : player.y + player.vy * 0.24;
+            const dx = tx - cop.x;
+            const dy = ty - cop.y;
+            const distTarget = Math.hypot(dx, dy) || 1;
+            const distPlayer = Math.hypot(player.x - cop.x, player.y - cop.y) || 1;
+
+            if (!chasingSuspect) {
+              nearestCopDist = Math.min(nearestCopDist, distPlayer);
+              if (distPlayer < 130) closeCops++;
+            }
+
+            const desiredAngle = Math.atan2(dy, dx);
+            let diff = desiredAngle - cop.angle;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            cop.angle += Math.max(-3.9 * dt, Math.min(3.9 * dt, diff));
+
+            const copSpd = chasingSuspect ? Math.max(240, suspect.baseSpeed + 125) : cop.speed + wanted * 16;
+            cop.vx = Math.cos(cop.angle) * copSpd;
+            cop.vy = Math.sin(cop.angle) * copSpd;
+            cop.x += (dx / distTarget) * copSpd * dt;
+            cop.y += (dy / distTarget) * copSpd * dt;
+
+            // Police vs any traffic car -> both explode
+            let blewUp = false;
+            for (let t = 0; t < trafficCars.length; t++) {
+              const tCar = trafficCars[t];
+              if (tCar.respawn > 0) continue;
+              if (carsCollide(cop.x, cop.y, cop.w, cop.h, tCar.x, tCar.y, tCar.w, tCar.h)) {
+                const ex = (cop.x + tCar.x) / 2;
+                const ey = (cop.y + tCar.y) / 2;
+                triggerVehicleExplosion(ex, ey, tCar.color);
+                cop.active = false;
+                cop.respawn = 3.8;
+                cop.targetType = "player";
+                cop.targetRef = null;
+                tCar.respawn = 3.5;
+                tCar.offenderTimer = 0;
+                addPopup(ex, ey - 22, "ВЗРЫВ! +$1 000", "#ff9f1c");
+                blewUp = true;
+                break;
+              }
+            }
+            if (blewUp) continue;
+
+            // Police vs another police car -> both explode
+            for (let j = i + 1; j < policeCars.length; j++) {
+              const other = policeCars[j];
+              if (!other.active || other.respawn > 0) continue;
+              if (carsCollide(cop.x, cop.y, cop.w, cop.h, other.x, other.y, other.w, other.h)) {
+                const ex = (cop.x + other.x) / 2;
+                const ey = (cop.y + other.y) / 2;
+                triggerVehicleExplosion(ex, ey, "#38bdf8");
+                cop.active = false;
+                cop.respawn = 3.8;
+                cop.targetType = "player";
+                cop.targetRef = null;
+                other.active = false;
+                other.respawn = 4.2;
+                other.targetType = "player";
+                other.targetRef = null;
+                addPopup(ex, ey - 22, "ДВОЙНОЙ ВЗРЫВ! +$1 000", "#ffd166");
+                blewUp = true;
+                break;
+              }
+            }
+            if (blewUp) continue;
+
+            // Police vs player -> cop car explodes & builds arrest meter
+            if (!chasingSuspect && carsCollide(player.x, player.y, player.w, player.h, cop.x, cop.y, cop.w, cop.h)) {
+              const ex = (cop.x + player.x) / 2;
+              const ey = (cop.y + player.y) / 2;
+              triggerVehicleExplosion(ex, ey, "#ff3b6b");
+              cop.active = false;
+              cop.respawn = 4.0;
+              cop.targetType = "player";
+              cop.targetRef = null;
+
+              const pushAng = Math.atan2(player.y - cop.y, player.x - cop.x);
+              player.vx = player.vx * 0.55 + Math.cos(pushAng) * 115;
+              player.vy = player.vy * 0.55 + Math.sin(pushAng) * 115;
+              arrestProgress = Math.min(100, arrestProgress + 36);
+              addPopup(ex, ey - 22, "ВЗРЫВ КОПА! +$1 000", "#ff5c7c");
+            }
+          }
+
+          if (wanted > 0 && closeCops > 0) {
+            const speedMult = Math.hypot(player.vx, player.vy) < 120 ? 1.55 : 0.85;
+            arrestProgress = Math.min(100, arrestProgress + (42 + closeCops * 22) * speedMult * dt);
+          } else {
+            arrestProgress = Math.max(0, arrestProgress - 32 * dt);
+          }
+
+          if (arrestProgress > 4) {
+            arrestBanner.classList.remove("hidden");
+            arrestBar.style.width = `${Math.round(arrestProgress)}%`;
+          } else {
+            arrestBanner.classList.add("hidden");
+          }
+
+          if (arrestProgress >= 100) {
+            triggerArrestGameOver();
+            return;
+          }
+
+          const anyActiveCop = policeCars.some((c) => c.active && c.respawn <= 0);
+          audio.updateContinuous(Math.hypot(player.vx, player.vy), wanted > 0 || anyActiveCop, nowMs);
+
+          if (wanted > 0) {
+            if (nearestCopDist > 490) {
+              wantedTimer -= dt;
+              if (wantedTimer <= 0) {
+                wanted = Math.max(0, wanted - 1);
+                wantedTimer = wanted > 0 ? 11.0 : 0;
+                if (wanted === 0) {
+                  sirenOverlay.classList.add("hidden");
+                  addPopup(player.x, player.y - 20, "РОЗЫСК СНЯТ!", "#56e1ff");
+                }
+              }
+            } else {
+              wantedTimer = Math.max(wantedTimer, 6.0);
+            }
+          }
+
+          // Smooth camera centered on player
+          const camSmooth = 1 - Math.pow(0.0005, dt);
+          camera.x += (player.x - camera.x) * camSmooth;
+          camera.y += (player.y - camera.y) * camSmooth;
+
+          if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 36);
+          if (crashFlash > 0) crashFlash = Math.max(0, crashFlash - dt);
+
+          for (let i = shockwaves.length - 1; i >= 0; i--) {
+            const sw = shockwaves[i];
+            sw.radius += (sw.maxRadius - sw.radius) * Math.min(1, dt * 8.5);
+            sw.alpha -= dt * 1.65;
+            if (sw.alpha <= 0) shockwaves.splice(i, 1);
+          }
+
+          for (let i = particles.length - 1; i >= 0; i--) {
+            const pt = particles[i];
+            pt.x += pt.vx * dt;
+            pt.y += pt.vy * dt;
+            pt.vx *= Math.pow(0.15, dt);
+            pt.vy *= Math.pow(0.15, dt);
+            pt.alpha -= pt.decay * dt;
+            if (pt.isSmoke) pt.size += 15 * dt;
+            if (pt.alpha <= 0) particles.splice(i, 1);
+          }
+
+          for (let i = skidMarks.length - 1; i >= 0; i--) {
+            skidMarks[i].alpha -= dt * 0.14;
+            if (skidMarks[i].alpha <= 0) skidMarks.splice(i, 1);
+          }
+
+          for (let i = burnMarks.length - 1; i >= 0; i--) {
+            burnMarks[i].alpha -= dt * 0.025;
+            if (burnMarks[i].alpha <= 0) burnMarks.splice(i, 1);
+          }
+
+          for (let i = popups.length - 1; i >= 0; i--) {
+            popups[i].y += popups[i].vy * dt;
+            popups[i].alpha -= dt * 0.85;
+            if (popups[i].alpha <= 0) popups.splice(i, 1);
+          }
+
+          updateHUD();
+        }
+
+        // ==========================================
+        // 5. RENDERING (ZERO BUILDINGS, PURE NEON WORLD)
+        // ==========================================
+        function drawCar(x, y, angle, w, h, color, isCop = false, isBoosting = false) {
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(angle + Math.PI / 2);
+
+          if (isBoosting) {
+            const flameLen = 20 + Math.random() * 14;
+            ctx.fillStyle = "#56e1ff";
+            ctx.shadowBlur = 16;
+            ctx.shadowColor = "#ff4fd8";
+            ctx.beginPath();
+            ctx.moveTo(-w * 0.28, h / 2);
+            ctx.lineTo(0, h / 2 + flameLen);
+            ctx.lineTo(w * 0.28, h / 2);
+            ctx.closePath();
+            ctx.fill();
+          }
+
+          ctx.shadowBlur = 16;
+          ctx.shadowColor = color;
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.roundRect(-w / 2, -h / 2, w, h, 6);
+          ctx.fill();
+
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = "#080614";
+          ctx.beginPath();
+          ctx.roundRect(-w / 2 + 3.5, -h / 4, w - 7, h / 2.6, 3);
+          ctx.fill();
+
+          if (isCop) {
+            const blink = Math.floor(performance.now() / 95) % 2 === 0;
+            ctx.fillStyle = blink ? "#38bdf8" : "#ff2e63";
+            ctx.fillRect(-w / 2 + 2, -2.5, w / 2 - 2, 5);
+            ctx.fillStyle = blink ? "#ff2e63" : "#38bdf8";
+            ctx.fillRect(0, -2.5, w / 2 - 2, 5);
+          }
+
+          ctx.restore();
+        }
+
+        function render() {
+          const vw = window.innerWidth;
+          const vh = window.innerHeight;
+
+          ctx.clearRect(0, 0, vw, vh);
+          ctx.fillStyle = "#080614";
+          ctx.fillRect(0, 0, vw, vh);
+
+          const shakeX = screenShake > 0 ? (Math.random() - 0.5) * screenShake : 0;
+          const shakeY = screenShake > 0 ? (Math.random() - 0.5) * screenShake : 0;
+          const viewLeft = camera.x - vw / 2;
+          const viewTop = camera.y - vh / 2;
+
+          ctx.save();
+          ctx.translate(-viewLeft + shakeX, -viewTop + shakeY);
+
+          // Open neon grid lines (no buildings/houses)
+          const minorStep = 160;
+          const startMX = Math.floor(viewLeft / minorStep) * minorStep;
+          const endMX = viewLeft + vw + minorStep;
+          const startMY = Math.floor(viewTop / minorStep) * minorStep;
+          const endMY = viewTop + vh + minorStep;
+
+          ctx.strokeStyle = "rgba(86, 225, 255, 0.065)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          for (let gx = startMX; gx <= endMX; gx += minorStep) {
+            ctx.moveTo(gx, startMY);
+            ctx.lineTo(gx, endMY);
+          }
+          for (let gy = startMY; gy <= endMY; gy += minorStep) {
+            ctx.moveTo(startMX, gy);
+            ctx.lineTo(endMX, gy);
+          }
+          ctx.stroke();
+
+          // Procedural infinite road markings & highways
+          const firstRX = Math.floor((viewLeft - ROAD_WIDTH) / ROAD_SPACING) * ROAD_SPACING;
+          const lastRX = Math.ceil((viewLeft + vw + ROAD_WIDTH) / ROAD_SPACING) * ROAD_SPACING;
+          const firstRY = Math.floor((viewTop - ROAD_WIDTH) / ROAD_SPACING) * ROAD_SPACING;
+          const lastRY = Math.ceil((viewTop + vh + ROAD_WIDTH) / ROAD_SPACING) * ROAD_SPACING;
+
+          for (let rx = firstRX; rx <= lastRX; rx += ROAD_SPACING) {
+            ctx.fillStyle = "rgba(21, 17, 42, 0.88)";
+            ctx.fillRect(rx - ROAD_WIDTH / 2, startMY, ROAD_WIDTH, endMY - startMY);
+
+            ctx.strokeStyle = "rgba(86, 225, 255, 0.34)";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(rx - ROAD_WIDTH / 2, startMY);
+            ctx.lineTo(rx - ROAD_WIDTH / 2, endMY);
+            ctx.moveTo(rx + ROAD_WIDTH / 2, startMY);
+            ctx.lineTo(rx + ROAD_WIDTH / 2, endMY);
+            ctx.stroke();
+
+            ctx.save();
+            ctx.strokeStyle = "rgba(255, 214, 102, 0.42)";
+            ctx.lineWidth = 3;
+            ctx.setLineDash([20, 20]);
+            ctx.beginPath();
+            ctx.moveTo(rx, startMY);
+            ctx.lineTo(rx, endMY);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          for (let ry = firstRY; ry <= lastRY; ry += ROAD_SPACING) {
+            ctx.fillStyle = "rgba(21, 17, 42, 0.88)";
+            ctx.fillRect(startMX, ry - ROAD_WIDTH / 2, endMX - startMX, ROAD_WIDTH);
+
+            ctx.strokeStyle = "rgba(255, 79, 216, 0.34)";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(startMX, ry - ROAD_WIDTH / 2);
+            ctx.lineTo(endMX, ry - ROAD_WIDTH / 2);
+            ctx.moveTo(startMX, ry + ROAD_WIDTH / 2);
+            ctx.lineTo(endMX, ry + ROAD_WIDTH / 2);
+            ctx.stroke();
+
+            ctx.save();
+            ctx.strokeStyle = "rgba(255, 214, 102, 0.42)";
+            ctx.lineWidth = 3;
+            ctx.setLineDash([20, 20]);
+            ctx.beginPath();
+            ctx.moveTo(startMX, ry);
+            ctx.lineTo(endMX, ry);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Passable neon intersection rings
+          for (let ix = firstRX; ix <= lastRX; ix += ROAD_SPACING) {
+            for (let iy = firstRY; iy <= lastRY; iy += ROAD_SPACING) {
+              const h = hashCell(ix / ROAD_SPACING, iy / ROAD_SPACING);
+              const col = NEON_COLORS[Math.floor(h * NEON_COLORS.length) % NEON_COLORS.length];
+              ctx.save();
+              ctx.strokeStyle = col + "48";
+              ctx.lineWidth = 2.5;
+              ctx.beginPath();
+              ctx.arc(ix, iy, 36, 0, Math.PI * 2);
+              ctx.stroke();
+              ctx.restore();
+            }
+          }
+
+          // Edge bounds neon border
+          ctx.strokeStyle = "#ff4fd8";
+          ctx.lineWidth = 8;
+          ctx.strokeRect(-WORLD_BOUND, -WORLD_BOUND, WORLD_BOUND * 2, WORLD_BOUND * 2);
+
+          // Explosion burn marks
+          for (let i = 0; i < burnMarks.length; i++) {
+            const bm = burnMarks[i];
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, bm.alpha);
+            const g = ctx.createRadialGradient(bm.x, bm.y, 4, bm.x, bm.y, bm.radius);
+            g.addColorStop(0, "rgba(10, 8, 16, 0.95)");
+            g.addColorStop(0.65, "rgba(255, 107, 53, 0.25)");
+            g.addColorStop(1, "rgba(10, 8, 16, 0)");
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.arc(bm.x, bm.y, bm.radius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          // Drift/nitro skid marks
+          for (let i = 0; i < skidMarks.length; i++) {
+            const s = skidMarks[i];
+            ctx.fillStyle = `rgba(255, 79, 216, ${s.alpha * 0.45})`;
+            ctx.fillRect(s.x - 2, s.y - 2, 4, 4);
+          }
+
+          // Green '$' mission beacon
+          const pulse = 25 + Math.sin(performance.now() / 160) * 6;
+          ctx.save();
+          ctx.fillStyle = "rgba(77, 255, 145, 0.16)";
+          ctx.strokeStyle = "#4dff91";
+          ctx.lineWidth = 3;
+          ctx.shadowBlur = 20;
+          ctx.shadowColor = "#4dff91";
+          ctx.beginPath();
+          ctx.arc(missionBeacon.x, missionBeacon.y, pulse, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = "#4dff91";
+          ctx.font = "900 20px Inter, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("$", missionBeacon.x, missionBeacon.y + 1);
+          ctx.restore();
+
+          // Traffic cars
+          for (let i = 0; i < trafficCars.length; i++) {
+            const c = trafficCars[i];
+            if (c.respawn > 0) continue;
+            drawCar(c.x, c.y, c.angle, c.w, c.h, c.color, false, false);
+            if (c.offenderTimer > 0) {
+              ctx.save();
+              ctx.strokeStyle = "#ffd166";
+              ctx.lineWidth = 2.5;
+              ctx.beginPath();
+              ctx.arc(c.x, c.y, 29, 0, Math.PI * 2);
+              ctx.stroke();
+              ctx.restore();
+            }
+          }
+
+          // Police cars
+          for (let i = 0; i < policeCars.length; i++) {
+            const cop = policeCars[i];
+            if (!cop.active || cop.respawn > 0) continue;
+            drawCar(cop.x, cop.y, cop.angle, cop.w, cop.h, "#ffffff", true, false);
+          }
+
+          // Player car
+          drawCar(player.x, player.y, player.angle, player.w, player.h, player.color, false, player.isBoosting);
+
+          // Shockwave rings
+          for (let i = 0; i < shockwaves.length; i++) {
+            const sw = shockwaves[i];
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, sw.alpha);
+            ctx.strokeStyle = sw.color;
+            ctx.lineWidth = 4;
+            ctx.shadowBlur = 18;
+            ctx.shadowColor = sw.color;
+            ctx.beginPath();
+            ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Fire & smoke particles
+          for (let i = 0; i < particles.length; i++) {
+            const pt = particles[i];
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, pt.alpha);
+            ctx.fillStyle = pt.color;
+            if (!pt.isSmoke) {
+              ctx.shadowBlur = 12;
+              ctx.shadowColor = pt.color;
+            }
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          // Floating popups
+          for (let i = 0; i < popups.length; i++) {
+            const p = popups[i];
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, p.alpha);
+            ctx.fillStyle = p.color;
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = p.color;
+            ctx.font = "900 18px Inter, sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText(p.text, p.x, p.y);
+            ctx.restore();
+          }
+
+          ctx.restore();
+
+          // Edge directional indicator for mission beacon
+          const dxT = missionBeacon.x - camera.x;
+          const dyT = missionBeacon.y - camera.y;
+          if (Math.abs(dxT) > vw * 0.44 || Math.abs(dyT) > vh * 0.44) {
+            const ang = Math.atan2(dyT, dxT);
+            const margin = 56;
+            const rx = vw / 2 - margin;
+            const ry = vh / 2 - margin;
+            const scale = Math.min(Math.abs(rx / Math.cos(ang)), Math.abs(ry / Math.sin(ang)));
+            const px = vw / 2 + Math.cos(ang) * scale;
+            const py = vh / 2 + Math.sin(ang) * scale;
+
+            ctx.save();
+            ctx.translate(px, py);
+            ctx.rotate(ang);
+            ctx.fillStyle = "#4dff91";
+            ctx.shadowBlur = 14;
+            ctx.shadowColor = "#4dff91";
+            ctx.beginPath();
+            ctx.moveTo(14, 0);
+            ctx.lineTo(-8, -9);
+            ctx.lineTo(-4, 0);
+            ctx.lineTo(-8, 9);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+          }
+
+          if (crashFlash > 0) {
+            ctx.fillStyle = `rgba(255, 59, 107, ${crashFlash * 0.65})`;
+            ctx.fillRect(0, 0, vw, vh);
+          }
+        }
+
+        let lastTime = performance.now();
+        function loop(now) {
+          try {
+            const dt = Math.min(0.05, (now - lastTime) / 1000);
+            lastTime = now;
+            update(dt, now);
+            render();
+          } catch (e) {
+            // Keep animation loop resilient
+          }
+          requestAnimationFrame(loop);
+        }
+
+        syncSoundUI();
+        resetGame();
+        requestAnimationFrame(loop);
+      } catch (initErr) {
+        // Fallback initialization guard
+      }
+    })();
+  </script>
+</body>
+</html>

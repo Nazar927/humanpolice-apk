@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Неоновый Мир — Погоня</title>
+  <title>Неоновый Мир — Погоня (Мультиплеер)</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap');
 
@@ -16,11 +17,17 @@
       -webkit-tap-highlight-color: transparent;
     }
 
+    input[type="text"] {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
     html, body {
       margin: 0;
       padding: 0;
       width: 100%;
-      height: 100dvh;
+      height: 100%;
+      min-height: 100dvh;
       background-color: #05040e;
       color: #ffffff;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -32,19 +39,22 @@
     #game-container {
       position: relative;
       width: 100vw;
-      height: 100dvh;
+      height: 100%;
+      min-height: 100dvh;
       overflow: hidden;
       background: #070514;
+      touch-action: none;
     }
 
     #game-canvas {
       display: block;
       width: 100%;
       height: 100%;
+      touch-action: none;
     }
 
     .glass-panel {
-      background: rgba(13, 9, 32, 0.8);
+      background: rgba(13, 9, 32, 0.84);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       border: 1px solid rgba(86, 225, 255, 0.36);
@@ -53,7 +63,7 @@
 
     .touch-btn {
       border-radius: 22px;
-      background: rgba(16, 12, 38, 0.8);
+      background: rgba(16, 12, 38, 0.82);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
       border: 2px solid rgba(86, 225, 255, 0.55);
@@ -64,7 +74,8 @@
       justify-content: center;
       color: #ffffff;
       font-weight: 900;
-      transition: transform 0.06s ease, background-color 0.06s ease, border-color 0.06s ease, box-shadow 0.06s ease;
+      touch-action: none;
+      transition: transform 0.05s ease, background-color 0.05s ease, border-color 0.05s ease, box-shadow 0.05s ease;
     }
 
     .touch-btn.active {
@@ -122,10 +133,8 @@
 </head>
 <body>
   <div id="game-container">
-    <!-- Main 2D Canvas centered smoothly on player's car -->
     <canvas id="game-canvas"></canvas>
 
-    <!-- Siren border flash during active police pursuit -->
     <div id="siren-overlay" class="fixed inset-0 pointer-events-none z-10 hidden siren-ring"></div>
 
     <!-- Top HUD -->
@@ -171,9 +180,13 @@
       </div>
 
       <div class="flex flex-col items-end gap-2 pointer-events-auto">
-        <div class="glass-panel rounded-xl px-2.5 py-1.5 text-[10px] font-extrabold tracking-wider uppercase text-[#56e1ff]">
-          БЕСКОНЕЧНЫЙ ТРЕК
-        </div>
+        <button
+          id="hud-mp-btn"
+          type="button"
+          class="glass-panel rounded-xl px-2.5 py-1.5 text-[10px] font-extrabold tracking-wider uppercase text-[#4dff91] active:scale-95 transition"
+        >
+          🌐 ОНЛАЙН (1)
+        </button>
         <div class="flex items-center gap-1.5">
           <button
             id="hud-mute-btn"
@@ -203,7 +216,7 @@
       </div>
     </header>
 
-    <!-- Arrest progress meter when police catch and pin player -->
+    <!-- Arrest progress meter -->
     <div
       id="arrest-banner"
       class="fixed left-1/2 -translate-x-1/2 z-20 pointer-events-none hidden w-[244px] sm:w-[280px]"
@@ -226,19 +239,18 @@
       </div>
     </div>
 
-    <!-- Thumb Controls -->
+    <!-- Touch Controls -->
     <div
       id="touch-controls"
       class="fixed bottom-0 left-0 right-0 z-20 flex items-end justify-between px-3.5 pointer-events-none"
       style="padding-bottom: max(14px, env(safe-area-inset-bottom));"
     >
-      <!-- Left: Left/Right Steer Buttons -->
       <div class="flex items-center gap-3 pointer-events-auto">
         <button
           id="btn-left"
           type="button"
           aria-label="Поворот влево"
-          class="touch-btn w-[72px] h-[72px] sm:w-[80px] sm:h-[80px]"
+          class="touch-btn w-[74px] h-[74px] sm:w-[82px] sm:h-[82px]"
         >
           <span class="text-2xl leading-none">◀</span>
           <span class="text-[10px] font-extrabold tracking-wider text-white/75 mt-1">ВЛЕВО</span>
@@ -248,20 +260,19 @@
           id="btn-right"
           type="button"
           aria-label="Поворот вправо"
-          class="touch-btn w-[72px] h-[72px] sm:w-[80px] sm:h-[80px]"
+          class="touch-btn w-[74px] h-[74px] sm:w-[82px] sm:h-[82px]"
         >
           <span class="text-2xl leading-none">▶</span>
           <span class="text-[10px] font-extrabold tracking-wider text-white/75 mt-1">ВПРАВО</span>
         </button>
       </div>
 
-      <!-- Right: Nitro, Brake, Gas -->
       <div class="flex flex-col items-end gap-2.5 pointer-events-auto">
         <button
           id="btn-nitro"
           type="button"
           aria-label="Нитро"
-          class="touch-btn touch-nitro px-3.5 py-2 min-w-[116px]"
+          class="touch-btn touch-nitro px-3.5 py-2 min-w-[118px]"
         >
           <div class="flex items-center gap-1.5">
             <span class="text-sm">⚡</span>
@@ -277,7 +288,7 @@
             id="btn-brake"
             type="button"
             aria-label="Тормоз"
-            class="touch-btn touch-brake w-[68px] h-[72px] sm:w-[76px] sm:h-[80px]"
+            class="touch-btn touch-brake w-[70px] h-[74px] sm:w-[78px] sm:h-[82px]"
           >
             <span class="text-xl leading-none">▼</span>
             <span class="text-[9px] font-extrabold tracking-wider text-[#ff8fa3] mt-1">ТОРМОЗ</span>
@@ -287,7 +298,7 @@
             id="btn-gas"
             type="button"
             aria-label="Газ"
-            class="touch-btn touch-gas w-[82px] h-[86px] sm:w-[92px] sm:h-[96px]"
+            class="touch-btn touch-gas w-[84px] h-[88px] sm:w-[94px] sm:h-[98px]"
           >
             <span class="text-2xl leading-none">▲</span>
             <span class="text-xs font-black tracking-wider text-[#4dff91] mt-1">ГАЗ</span>
@@ -303,7 +314,7 @@
     >
       <div class="glass-panel rounded-3xl p-6 sm:p-7 max-w-sm w-full text-center border-[#56e1ff]/55">
         <div class="inline-block px-3 py-1 rounded-full bg-[#56e1ff]/15 border border-[#56e1ff]/45 text-[#56e1ff] text-xs font-extrabold tracking-widest uppercase mb-3">
-          Открытый Неоновый Мир
+          Android + iPhone • Онлайн
         </div>
         <h1
           class="text-3xl sm:text-4xl font-black tracking-tight text-white"
@@ -312,7 +323,7 @@
           NEON PURSUIT
         </h1>
         <p class="text-sm text-[#c4bee2] mt-3 leading-relaxed">
-          Бесконечный неоновый асфальт без домов и зданий! Собирайте зелёные маяки <span class="text-[#4dff91] font-bold">+$5 000</span>. Если в вас врезается другое авто — виновато оно и к нему едет полиция. Столкновение полиции с любым авто вызывает <span class="text-[#ff9f1c] font-bold">ВЗРЫВ</span>!
+          Играй один или по сети с другом! Собирайте зелёные маяки <span class="text-[#4dff91] font-bold">+$5 000</span>. Если в вас врезаются — виноваты они, и за ними выезжают копы!
         </p>
 
         <div class="flex flex-col gap-2.5 mt-5">
@@ -321,7 +332,15 @@
             type="button"
             class="w-full py-4 rounded-2xl font-black text-base tracking-wider uppercase text-[#070512] bg-gradient-to-r from-[#4dff91] via-[#56e1ff] to-[#ff4fd8] shadow-[0_0_26px_rgba(86,225,255,0.6)] active:scale-95 transition"
           >
-            НАЧАТЬ ИГРУ
+            ОДИНОЧНАЯ ИГРА
+          </button>
+
+          <button
+            id="menu-mp-btn"
+            type="button"
+            class="w-full py-3.5 rounded-2xl font-black text-sm tracking-wider uppercase text-white bg-[#56e1ff]/20 border border-[#56e1ff] shadow-[0_0_20px_rgba(86,225,255,0.35)] active:scale-95 transition"
+          >
+            🌐 МУЛЬТИПЛЕЙЕР (ПО СЕТИ)
           </button>
 
           <div class="grid grid-cols-2 gap-2.5">
@@ -340,6 +359,101 @@
               🔊 ЗВУК: ВКЛ
             </button>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Multiplayer Modal -->
+    <div
+      id="mp-modal"
+      class="fixed inset-0 z-40 hidden items-center justify-center p-5 bg-[#05040e]/88 backdrop-blur-md"
+    >
+      <div class="glass-panel rounded-3xl p-6 max-w-sm w-full border-[#56e1ff]/60 text-center">
+        <h2 class="text-2xl font-black tracking-tight text-white">🌐 МУЛЬТИПЛЕЙЕР</h2>
+        <p class="text-xs text-[#b9b2dc] mt-1">
+          Играйте вдвоём на Android, iPhone или ПК через интернет
+        </p>
+
+        <div class="mt-4 bg-black/40 rounded-2xl p-3.5 border border-white/10 text-left">
+          <div class="text-[11px] font-bold text-[#94a3b8] uppercase">Твой ник в игре</div>
+          <input
+            id="mp-nick-input"
+            type="text"
+            maxlength="12"
+            value="Игрок"
+            class="mt-1.5 w-full bg-white/10 border border-white/20 rounded-xl px-3 py-2 text-sm font-bold text-white focus:outline-none focus:border-[#56e1ff]"
+          />
+        </div>
+
+        <!-- Host Room -->
+        <div class="mt-3 bg-black/40 rounded-2xl p-3.5 border border-[#4dff91]/30">
+          <button
+            id="mp-create-btn"
+            type="button"
+            class="w-full py-3 rounded-xl font-black text-xs tracking-wider uppercase bg-[#4dff91] text-[#070512] active:scale-95 transition"
+          >
+            СОЗДАТЬ КОМНАТУ (ХОСТ)
+          </button>
+          <div id="mp-room-box" class="hidden mt-3">
+            <div class="text-[11px] text-[#b9b2dc]">Отправь этот код другу:</div>
+            <div class="flex items-center justify-center gap-2 mt-1">
+              <span
+                id="mp-room-code"
+                class="text-2xl font-black tracking-widest text-[#56e1ff] bg-black/60 px-3 py-1 rounded-xl border border-[#56e1ff]/40"
+              >
+                ----
+              </span>
+              <button
+                id="mp-copy-btn"
+                type="button"
+                class="px-3 py-2 rounded-xl bg-white/15 text-xs font-extrabold text-white active:scale-95 transition"
+              >
+                КОПИЯ
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Join Room -->
+        <div class="mt-3 bg-black/40 rounded-2xl p-3.5 border border-[#ff4fd8]/30">
+          <div class="text-[11px] font-bold text-[#b9b2dc] uppercase mb-1.5">Или введи код друга</div>
+          <div class="flex gap-2">
+            <input
+              id="mp-join-input"
+              type="text"
+              maxlength="10"
+              placeholder="КОД КОМНАТЫ"
+              class="w-full bg-white/10 border border-white/20 rounded-xl px-3 py-2.5 text-sm font-black uppercase tracking-wider text-white text-center focus:outline-none focus:border-[#ff4fd8]"
+            />
+            <button
+              id="mp-join-btn"
+              type="button"
+              class="px-4 py-2.5 rounded-xl font-black text-xs uppercase bg-gradient-to-r from-[#56e1ff] to-[#ff4fd8] text-[#070512] shrink-0 active:scale-95 transition"
+            >
+              ВОЙТИ
+            </button>
+          </div>
+        </div>
+
+        <div id="mp-status-text" class="mt-3 text-xs font-bold text-[#ffd166] min-h-[18px]">
+          Статус: не подключено
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 mt-4">
+          <button
+            id="mp-play-btn"
+            type="button"
+            class="py-3 rounded-2xl font-black text-xs uppercase bg-[#4dff91]/20 border border-[#4dff91] text-[#4dff91] active:scale-95 transition"
+          >
+            В ИГРУ ▶
+          </button>
+          <button
+            id="mp-close-btn"
+            type="button"
+            class="py-3 rounded-2xl font-extrabold text-xs uppercase bg-white/10 border border-white/20 text-white active:scale-95 transition"
+          >
+            ЗАКРЫТЬ
+          </button>
         </div>
       </div>
     </div>
@@ -470,8 +584,10 @@
         const arrestBanner = document.getElementById("arrest-banner");
         const arrestBar = document.getElementById("arrest-bar");
         const nitroBar = document.getElementById("nitro-bar");
+        const hudMpBtn = document.getElementById("hud-mp-btn");
 
         const startModal = document.getElementById("start-modal");
+        const mpModal = document.getElementById("mp-modal");
         const settingsModal = document.getElementById("settings-modal");
         const gameoverModal = document.getElementById("gameover-modal");
 
@@ -629,9 +745,205 @@
         }
 
         // ==========================================
-        // 2. GAME STATE & ENTITIES
+        // 2. MULTIPLAYER (WEBRTC / PEERJS P2P)
         // ==========================================
-        let gameState = "menu"; // 'menu' | 'playing' | 'gameover'
+        const peerConfig = {
+          config: {
+            iceServers: [
+              { urls: "stun:stun.l.google.com:19302" },
+              { urls: "stun:stun1.l.google.com:19302" },
+              { urls: "stun:global.stun.twilio.com:3478" }
+            ]
+          }
+        };
+
+        const mp = {
+          peer: null,
+          conn: null,
+          isHost: false,
+          connected: false,
+          roomCode: "",
+          nick: "Игрок",
+          remotePlayer: {
+            active: false,
+            nick: "Друг",
+            x: 80,
+            y: 0,
+            vx: 0,
+            vy: 0,
+            angle: -Math.PI / 2,
+            isBoosting: false,
+            wanted: 0,
+            lastSeen: 0
+          },
+          lastSend: 0,
+          hitCooldown: 0
+        };
+
+        const mpNickInput = document.getElementById("mp-nick-input");
+        const mpCreateBtn = document.getElementById("mp-create-btn");
+        const mpRoomBox = document.getElementById("mp-room-box");
+        const mpRoomCodeEl = document.getElementById("mp-room-code");
+        const mpCopyBtn = document.getElementById("mp-copy-btn");
+        const mpJoinInput = document.getElementById("mp-join-input");
+        const mpJoinBtn = document.getElementById("mp-join-btn");
+        const mpStatusText = document.getElementById("mp-status-text");
+
+        function setMpStatus(text, color = "#ffd166") {
+          mpStatusText.textContent = text;
+          mpStatusText.style.color = color;
+          hudMpBtn.textContent = mp.connected ? "🌐 ОНЛАЙН (2)" : "🌐 ОНЛАЙН (1)";
+          hudMpBtn.style.color = mp.connected ? "#4dff91" : "#56e1ff";
+        }
+
+        function sendMpEvent(payload) {
+          if (mp.connected && mp.conn && mp.conn.open) {
+            try {
+              mp.conn.send(payload);
+            } catch (e) {}
+          }
+        }
+
+        function setupConnection(conn) {
+          mp.conn = conn;
+          conn.on("open", () => {
+            mp.connected = true;
+            mp.remotePlayer.active = true;
+            mp.remotePlayer.lastSeen = performance.now();
+            setMpStatus("Подключено! Игрок в сети", "#4dff91");
+            addPopup(player.x, player.y - 36, "ИГРОК ПОДКЛЮЧИЛСЯ!", "#4dff91");
+
+            if (mp.isHost) {
+              sendMpEvent({
+                type: "beacon",
+                x: missionBeacon.x,
+                y: missionBeacon.y
+              });
+            }
+          });
+
+          conn.on("data", (data) => {
+            if (!data || typeof data !== "object") return;
+            if (data.type === "state") {
+              mp.remotePlayer.active = true;
+              mp.remotePlayer.nick = data.nick || "Друг";
+              mp.remotePlayer.x = data.x;
+              mp.remotePlayer.y = data.y;
+              mp.remotePlayer.vx = data.vx || 0;
+              mp.remotePlayer.vy = data.vy || 0;
+              mp.remotePlayer.angle = data.angle;
+              mp.remotePlayer.isBoosting = !!data.isBoosting;
+              mp.remotePlayer.wanted = data.wanted || 0;
+              mp.remotePlayer.lastSeen = performance.now();
+            } else if (data.type === "beacon") {
+              missionBeacon.x = data.x;
+              missionBeacon.y = data.y;
+            } else if (data.type === "explosion") {
+              triggerVehicleExplosion(data.x, data.y, data.color || "#ff9f1c", false);
+            } else if (data.type === "bump") {
+              player.vx += data.impX || 0;
+              player.vy += data.impY || 0;
+              screenShake = Math.max(screenShake, 7);
+              audio.playCrash();
+            }
+          });
+
+          conn.on("close", () => {
+            mp.connected = false;
+            mp.remotePlayer.active = false;
+            setMpStatus("Второй игрок отключился", "#ff5c7c");
+          });
+
+          conn.on("error", () => {
+            mp.connected = false;
+            mp.remotePlayer.active = false;
+            setMpStatus("Ошибка соединения", "#ff5c7c");
+          });
+        }
+
+        function createMultiplayerRoom() {
+          if (typeof Peer === "undefined") {
+            setMpStatus("Нет интернета для загрузки PeerJS", "#ff5c7c");
+            return;
+          }
+          mp.nick = (mpNickInput.value || "Хост").trim().slice(0, 12);
+          if (mp.peer) {
+            try { mp.peer.destroy(); } catch (e) {}
+          }
+          const code = String(Math.floor(1000 + Math.random() * 9000));
+          mp.roomCode = code;
+          mp.isHost = true;
+          setMpStatus("Создание комнаты...", "#56e1ff");
+
+          const peer = new Peer("np-room-" + code, peerConfig);
+          mp.peer = peer;
+
+          peer.on("open", () => {
+            mpRoomCodeEl.textContent = code;
+            mpRoomBox.classList.remove("hidden");
+            setMpStatus(`Комната ${code} готова! Ждём друга...`, "#4dff91");
+          });
+
+          peer.on("connection", (conn) => {
+            setupConnection(conn);
+          });
+
+          peer.on("error", (err) => {
+            setMpStatus("Ошибка сети: " + (err.type || "попробуй ещё раз"), "#ff5c7c");
+          });
+        }
+
+        function joinMultiplayerRoom() {
+          if (typeof Peer === "undefined") {
+            setMpStatus("Нет интернета для загрузки PeerJS", "#ff5c7c");
+            return;
+          }
+          const rawCode = (mpJoinInput.value || "").trim().replace(/[^0-9A-Za-z]/g, "");
+          if (!rawCode) {
+            setMpStatus("Введи код комнаты друга!", "#ff5c7c");
+            return;
+          }
+          mp.nick = (mpNickInput.value || "Гость").trim().slice(0, 12);
+          if (mp.peer) {
+            try { mp.peer.destroy(); } catch (e) {}
+          }
+          mp.isHost = false;
+          setMpStatus(`Подключение к ${rawCode}...`, "#56e1ff");
+
+          const peer = new Peer(peerConfig);
+          mp.peer = peer;
+
+          peer.on("open", () => {
+            const conn = peer.connect("np-room-" + rawCode, { reliable: false });
+            setupConnection(conn);
+          });
+
+          peer.on("error", () => {
+            setMpStatus("Комната не найдена или нет сети", "#ff5c7c");
+          });
+        }
+
+        function syncMultiplayer(nowMs) {
+          if (!mp.connected || !mp.conn || !mp.conn.open) return;
+          if (nowMs - mp.lastSend < 45) return;
+          mp.lastSend = nowMs;
+          sendMpEvent({
+            type: "state",
+            nick: mp.nick,
+            x: Math.round(player.x),
+            y: Math.round(player.y),
+            vx: Math.round(player.vx),
+            vy: Math.round(player.vy),
+            angle: Number(player.angle.toFixed(3)),
+            isBoosting: player.isBoosting,
+            wanted
+          });
+        }
+
+        // ==========================================
+        // 3. GAME STATE & ENTITIES
+        // ==========================================
+        let gameState = "menu";
         let modalBeforeSettings = null;
 
         let cash = 0;
@@ -703,6 +1015,8 @@
             y: snapY,
             reward: 5000
           };
+
+          sendMpEvent({ type: "beacon", x: snapX, y: snapY });
         }
 
         function createTrafficCar(idx, farSpawn = true) {
@@ -785,7 +1099,7 @@
           screenShake = 0;
           crashFlash = 0;
 
-          player.x = 0;
+          player.x = mp.connected && !mp.isHost ? 70 : 0;
           player.y = 0;
           player.vx = 0;
           player.vy = 0;
@@ -793,8 +1107,8 @@
           player.nitro = 100;
           player.isBoosting = false;
 
-          camera.x = 0;
-          camera.y = 0;
+          camera.x = player.x;
+          camera.y = player.y;
 
           trafficCars.length = 0;
           for (let i = 0; i < 24; i++) {
@@ -827,7 +1141,10 @@
           burnMarks.length = 0;
           popups.length = 0;
 
-          spawnNewBeacon();
+          if (!mp.connected || mp.isHost) {
+            spawnNewBeacon();
+          }
+
           sirenOverlay.classList.add("hidden");
           arrestBanner.classList.add("hidden");
           gameoverModal.classList.add("hidden");
@@ -880,12 +1197,16 @@
           }
         }
 
-        function triggerVehicleExplosion(x, y, accentColor = "#ff9f1c") {
+        function triggerVehicleExplosion(x, y, accentColor = "#ff9f1c", localReward = true) {
           audio.playExplosion();
           screenShake = Math.max(screenShake, 22);
           crashFlash = 0.25;
-          policeExplosions += 1;
-          cash += 1000;
+
+          if (localReward) {
+            policeExplosions += 1;
+            cash += 1000;
+            sendMpEvent({ type: "explosion", x, y, color: accentColor });
+          }
 
           burnMarks.push({
             x,
@@ -967,7 +1288,7 @@
         }
 
         // ==========================================
-        // 3. RESPONSIVE CANVAS & UI / INPUT BINDINGS
+        // 4. RESPONSIVE CANVAS & MOBILE INPUTS
         // ==========================================
         function resizeCanvas() {
           const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -982,22 +1303,35 @@
         function bindTouchButton(id, key) {
           const el = document.getElementById(id);
           if (!el) return;
-          const onDown = (e) => {
-            e.preventDefault();
+          const activePointers = new Set();
+
+          const press = (e) => {
+            if (e.cancelable) e.preventDefault();
             audio.init();
+            if (e.pointerId !== undefined) activePointers.add(e.pointerId);
             input[key] = true;
             el.classList.add("active");
           };
-          const onUp = (e) => {
-            e.preventDefault();
+
+          const release = (e) => {
+            if (e && e.cancelable) e.preventDefault();
+            if (e && e.pointerId !== undefined) {
+              activePointers.delete(e.pointerId);
+              if (activePointers.size > 0) return;
+            }
             input[key] = false;
             el.classList.remove("active");
           };
-          el.addEventListener("touchstart", onDown, { passive: false });
-          el.addEventListener("touchend", onUp, { passive: false });
-          el.addEventListener("touchcancel", onUp, { passive: false });
-          el.addEventListener("mousedown", onDown);
-          window.addEventListener("mouseup", onUp);
+
+          el.addEventListener("pointerdown", press);
+          el.addEventListener("pointerup", release);
+          el.addEventListener("pointercancel", release);
+          el.addEventListener("lostpointercapture", release);
+          el.addEventListener("touchstart", press, { passive: false });
+          el.addEventListener("touchend", release, { passive: false });
+          el.addEventListener("touchcancel", release, { passive: false });
+          el.addEventListener("mousedown", press);
+          window.addEventListener("mouseup", release);
         }
 
         bindTouchButton("btn-left", "left");
@@ -1007,6 +1341,7 @@
         bindTouchButton("btn-nitro", "nitro");
 
         window.addEventListener("keydown", (e) => {
+          if (document.activeElement && document.activeElement.tagName === "INPUT") return;
           if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A" || e.key === "ф" || e.key === "Ф") input.left = true;
           if (e.key === "ArrowRight" || e.key === "d" || e.key === "D" || e.key === "в" || e.key === "В") input.right = true;
           if (e.key === "ArrowUp" || e.key === "w" || e.key === "W" || e.key === "ц" || e.key === "Ц") input.gas = true;
@@ -1050,12 +1385,42 @@
           modalBeforeSettings = null;
         }
 
+        function openMpModal() {
+          audio.init();
+          startModal.classList.add("hidden");
+          mpModal.classList.remove("hidden");
+          mpModal.classList.add("flex");
+        }
+
+        function closeMpModal() {
+          mpModal.classList.add("hidden");
+          mpModal.classList.remove("flex");
+          if (gameState !== "playing") {
+            resetGame();
+            gameState = "playing";
+          }
+        }
+
         document.getElementById("menu-start-btn").addEventListener("click", () => {
           audio.init();
           startModal.classList.add("hidden");
           resetGame();
           gameState = "playing";
         });
+
+        document.getElementById("menu-mp-btn").addEventListener("click", openMpModal);
+        hudMpBtn.addEventListener("click", openMpModal);
+        mpCreateBtn.addEventListener("click", createMultiplayerRoom);
+        mpJoinBtn.addEventListener("click", joinMultiplayerRoom);
+        mpCopyBtn.addEventListener("click", () => {
+          if (mp.roomCode && navigator.clipboard) {
+            navigator.clipboard.writeText(mp.roomCode).catch(() => {});
+            mpCopyBtn.textContent = "OK!";
+            setTimeout(() => (mpCopyBtn.textContent = "КОПИЯ"), 1200);
+          }
+        });
+        document.getElementById("mp-play-btn").addEventListener("click", closeMpModal);
+        document.getElementById("mp-close-btn").addEventListener("click", closeMpModal);
 
         document.getElementById("menu-settings-btn").addEventListener("click", openSettings);
         document.getElementById("hud-settings-btn").addEventListener("click", openSettings);
@@ -1097,13 +1462,14 @@
         });
 
         // ==========================================
-        // 4. PHYSICS, FAULT LOGIC & EXPLOSIONS
+        // 5. PHYSICS, FAULT LOGIC & MULTIPLAYER SYNC
         // ==========================================
         function update(dt, nowMs) {
           if (gameState !== "playing") return;
 
           elapsedSeconds += dt;
           if (nitroTick > 0) nitroTick -= dt;
+          if (mp.hitCooldown > 0) mp.hitCooldown = Math.max(0, mp.hitCooldown - dt);
 
           const speedMag = Math.hypot(player.vx, player.vy);
           player.isBoosting = input.nitro && player.nitro > 4 && (input.gas || speedMag > 45);
@@ -1168,11 +1534,41 @@
           player.x = Math.max(-WORLD_BOUND, Math.min(WORLD_BOUND, player.x + player.vx * dt));
           player.y = Math.max(-WORLD_BOUND, Math.min(WORLD_BOUND, player.y + player.vy * dt));
 
-          if (Math.hypot(missionBeacon.x - player.x, missionBeacon.y - player.y) > 2200) {
+          if (mp.connected && mp.remotePlayer.active) {
+            if (nowMs - mp.remotePlayer.lastSeen > 5000) {
+              mp.remotePlayer.active = false;
+            } else {
+              mp.remotePlayer.x += mp.remotePlayer.vx * dt * 0.45;
+              mp.remotePlayer.y += mp.remotePlayer.vy * dt * 0.45;
+
+              if (carsCollide(player.x, player.y, player.w, player.h, mp.remotePlayer.x, mp.remotePlayer.y, 24, 44)) {
+                const dxM = (mp.remotePlayer.x - player.x) || 1;
+                const dyM = (mp.remotePlayer.y - player.y) || 0;
+                const dM = Math.hypot(dxM, dyM) || 1;
+                const uxM = dxM / dM;
+                const uyM = dyM / dM;
+
+                player.x -= uxM * 9;
+                player.y -= uyM * 9;
+                player.vx -= uxM * 160;
+                player.vy -= uyM * 160;
+
+                if (mp.hitCooldown <= 0) {
+                  mp.hitCooldown = 0.6;
+                  screenShake = Math.max(screenShake, 8);
+                  audio.playCrash();
+                  sendMpEvent({ type: "bump", impX: uxM * 180, impY: uyM * 180 });
+                }
+              }
+            }
+          }
+
+          syncMultiplayer(nowMs);
+
+          if (!mp.connected && Math.hypot(missionBeacon.x - player.x, missionBeacon.y - player.y) > 2200) {
             spawnNewBeacon();
           }
 
-          // Collect green '$' mission beacon (+$5,000)
           if (Math.hypot(player.x - missionBeacon.x, player.y - missionBeacon.y) < 54) {
             cash += missionBeacon.reward;
             audio.playCash();
@@ -1180,7 +1576,6 @@
             spawnNewBeacon();
           }
 
-          // Traffic updates & fault detection
           for (let i = 0; i < trafficCars.length; i++) {
             const car = trafficCars[i];
             if (car.respawn > 0) {
@@ -1210,7 +1605,6 @@
               continue;
             }
 
-            // Traffic vs traffic collision -> faster/moving car is at fault
             for (let k = i + 1; k < trafficCars.length; k++) {
               const other = trafficCars[k];
               if (other.respawn > 0 || other.hitCooldown > 0) continue;
@@ -1242,12 +1636,11 @@
               }
             }
 
-            // Player vs traffic collision (честное определение виновника по векторам скорости)
             if (carsCollide(player.x, player.y, player.w, player.h, car.x, car.y, car.w, car.h)) {
               const dx = (car.x - player.x) || 1;
               const dy = (car.y - player.y) || 0;
               const d = Math.hypot(dx, dy) || 1;
-              const ux = dx / d; // вектор от игрока к машине трафика
+              const ux = dx / d;
               const uy = dy / d;
 
               player.x -= ux * 8;
@@ -1255,14 +1648,10 @@
               car.x += ux * 10;
               car.y += uy * 10;
 
-              // Проекция скорости игрока в сторону другой машины
               const playerTowardCar = player.vx * ux + player.vy * uy;
-              // Проекция скорости другой машины в сторону игрока
               const carTowardPlayer = -(car.vx * ux + car.vy * uy);
-
               const pSpd = Math.hypot(player.vx, player.vy);
 
-              // Игрок виноват ТОЛЬКО когда сам активно влетает в машину быстрее, чем она в него
               const playerIsRamming =
                 playerTowardCar > 120 &&
                 playerTowardCar > carTowardPlayer + 45 &&
@@ -1291,7 +1680,6 @@
             }
           }
 
-          // Police pursuit & explosions upon colliding with ANY vehicle
           let closeCops = 0;
           let nearestCopDist = Infinity;
 
@@ -1348,7 +1736,6 @@
             cop.x += (dx / distTarget) * copSpd * dt;
             cop.y += (dy / distTarget) * copSpd * dt;
 
-            // Police vs any traffic car -> both explode
             let blewUp = false;
             for (let t = 0; t < trafficCars.length; t++) {
               const tCar = trafficCars[t];
@@ -1356,7 +1743,7 @@
               if (carsCollide(cop.x, cop.y, cop.w, cop.h, tCar.x, tCar.y, tCar.w, tCar.h)) {
                 const ex = (cop.x + tCar.x) / 2;
                 const ey = (cop.y + tCar.y) / 2;
-                triggerVehicleExplosion(ex, ey, tCar.color);
+                triggerVehicleExplosion(ex, ey, tCar.color, true);
                 cop.active = false;
                 cop.respawn = 5.5;
                 cop.targetType = "player";
@@ -1370,14 +1757,13 @@
             }
             if (blewUp) continue;
 
-            // Police vs another police car -> both explode
             for (let j = i + 1; j < policeCars.length; j++) {
               const other = policeCars[j];
               if (!other.active || other.respawn > 0) continue;
               if (carsCollide(cop.x, cop.y, cop.w, cop.h, other.x, other.y, other.w, other.h)) {
                 const ex = (cop.x + other.x) / 2;
                 const ey = (cop.y + other.y) / 2;
-                triggerVehicleExplosion(ex, ey, "#38bdf8");
+                triggerVehicleExplosion(ex, ey, "#38bdf8", true);
                 cop.active = false;
                 cop.respawn = 5.5;
                 cop.targetType = "player";
@@ -1393,11 +1779,10 @@
             }
             if (blewUp) continue;
 
-            // Police vs player -> cop car explodes & builds arrest meter
             if (!chasingSuspect && carsCollide(player.x, player.y, player.w, player.h, cop.x, cop.y, cop.w, cop.h)) {
               const ex = (cop.x + player.x) / 2;
               const ey = (cop.y + player.y) / 2;
-              triggerVehicleExplosion(ex, ey, "#ff3b6b");
+              triggerVehicleExplosion(ex, ey, "#ff3b6b", true);
               cop.active = false;
               cop.respawn = 5.0;
               cop.targetType = "player";
@@ -1494,9 +1879,9 @@
         }
 
         // ==========================================
-        // 5. RENDERING (ZERO BUILDINGS, PURE NEON WORLD)
+        // 6. RENDERING
         // ==========================================
-        function drawCar(x, y, angle, w, h, color, isCop = false, isBoosting = false) {
+        function drawCar(x, y, angle, w, h, color, isCop = false, isBoosting = false, label = null) {
           ctx.save();
           ctx.translate(x, y);
           ctx.rotate(angle + Math.PI / 2);
@@ -1536,6 +1921,46 @@
           }
 
           ctx.restore();
+
+          if (label) {
+            ctx.save();
+            ctx.fillStyle = "#56e1ff";
+            ctx.font = "800 12px Inter, sans-serif";
+            ctx.textAlign = "center";
+            ctx.shadowBlur = 8;
+            ctx.shadowColor = "#000000";
+            ctx.fillText(label, x, y - 30);
+            ctx.restore();
+          }
+        }
+
+        function drawEdgeArrow(targetX, targetY, color, vw, vh) {
+          const dxT = targetX - camera.x;
+          const dyT = targetY - camera.y;
+          if (Math.abs(dxT) > vw * 0.44 || Math.abs(dyT) > vh * 0.44) {
+            const ang = Math.atan2(dyT, dxT);
+            const margin = 56;
+            const rx = vw / 2 - margin;
+            const ry = vh / 2 - margin;
+            const scale = Math.min(Math.abs(rx / Math.cos(ang)), Math.abs(ry / Math.sin(ang)));
+            const px = vw / 2 + Math.cos(ang) * scale;
+            const py = vh / 2 + Math.sin(ang) * scale;
+
+            ctx.save();
+            ctx.translate(px, py);
+            ctx.rotate(ang);
+            ctx.fillStyle = color;
+            ctx.shadowBlur = 14;
+            ctx.shadowColor = color;
+            ctx.beginPath();
+            ctx.moveTo(14, 0);
+            ctx.lineTo(-8, -9);
+            ctx.lineTo(-4, 0);
+            ctx.lineTo(-8, 9);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+          }
         }
 
         function render() {
@@ -1706,7 +2131,31 @@
             drawCar(cop.x, cop.y, cop.angle, cop.w, cop.h, "#ffffff", true, false);
           }
 
-          drawCar(player.x, player.y, player.angle, player.w, player.h, player.color, false, player.isBoosting);
+          if (mp.connected && mp.remotePlayer.active) {
+            drawCar(
+              mp.remotePlayer.x,
+              mp.remotePlayer.y,
+              mp.remotePlayer.angle,
+              24,
+              44,
+              "#56e1ff",
+              false,
+              mp.remotePlayer.isBoosting,
+              mp.remotePlayer.nick
+            );
+          }
+
+          drawCar(
+            player.x,
+            player.y,
+            player.angle,
+            player.w,
+            player.h,
+            player.color,
+            false,
+            player.isBoosting,
+            mp.connected ? mp.nick : null
+          );
 
           for (let i = 0; i < shockwaves.length; i++) {
             const sw = shockwaves[i];
@@ -1752,31 +2201,9 @@
 
           ctx.restore();
 
-          const dxT = missionBeacon.x - camera.x;
-          const dyT = missionBeacon.y - camera.y;
-          if (Math.abs(dxT) > vw * 0.44 || Math.abs(dyT) > vh * 0.44) {
-            const ang = Math.atan2(dyT, dxT);
-            const margin = 56;
-            const rx = vw / 2 - margin;
-            const ry = vh / 2 - margin;
-            const scale = Math.min(Math.abs(rx / Math.cos(ang)), Math.abs(ry / Math.sin(ang)));
-            const px = vw / 2 + Math.cos(ang) * scale;
-            const py = vh / 2 + Math.sin(ang) * scale;
-
-            ctx.save();
-            ctx.translate(px, py);
-            ctx.rotate(ang);
-            ctx.fillStyle = "#4dff91";
-            ctx.shadowBlur = 14;
-            ctx.shadowColor = "#4dff91";
-            ctx.beginPath();
-            ctx.moveTo(14, 0);
-            ctx.lineTo(-8, -9);
-            ctx.lineTo(-4, 0);
-            ctx.lineTo(-8, 9);
-            ctx.closePath();
-            ctx.fill();
-            ctx.restore();
+          drawEdgeArrow(missionBeacon.x, missionBeacon.y, "#4dff91", vw, vh);
+          if (mp.connected && mp.remotePlayer.active) {
+            drawEdgeArrow(mp.remotePlayer.x, mp.remotePlayer.y, "#56e1ff", vw, vh);
           }
 
           if (crashFlash > 0) {

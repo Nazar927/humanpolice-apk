@@ -1,2233 +1,1061 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="uk">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Неоновый Мир — Погоня (Мультиплеер)</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>FruitGram</title>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap');
-
-    * {
-      box-sizing: border-box;
-      user-select: none;
-      -webkit-user-select: none;
-      -webkit-touch-callout: none;
-      -webkit-tap-highlight-color: transparent;
+    :root {
+      --bg-primary: #000000;
+      --bg-secondary: #1c1c1e;
+      --bg-tertiary: #2c2c2e;
+      --text-primary: #ffffff;
+      --text-secondary: #8e8e93;
+      --accent: #0a84ff;
+      --green: #30d158;
+      --red: #ff453a;
+      --border: rgba(255,255,255,0.12);
+      --glass-bg: rgba(28,28,32,0.78);
+      --glass-border: rgba(255,255,255,0.16);
+      --glass-shadow: 0 8px 30px rgba(0,0,0,0.45);
+      --msg-out: #0a84ff;
+      --msg-in: #1c1c1e;
+      --tg-btn: #4a4a4f;
+      --sat: env(safe-area-inset-top, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
+      --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Roboto", Helvetica, Arial, sans-serif;
     }
 
-    input[type="text"] {
-      user-select: text;
-      -webkit-user-select: text;
+    body.light-theme {
+      --bg-primary: #ffffff;
+      --bg-secondary: #f2f2f7;
+      --bg-tertiary: #e5e5ea;
+      --text-primary: #111111;
+      --text-secondary: #6c6c70;
+      --accent: #007aff;
+      --border: rgba(0,0,0,0.12);
+      --glass-bg: rgba(255,255,255,0.86);
+      --glass-border: rgba(0,0,0,0.08);
+      --glass-shadow: 0 8px 24px rgba(0,0,0,0.12);
+      --msg-out: #007aff;
+      --msg-in: #f1f1f5;
+      --tg-btn: #4d4d52;
     }
 
-    html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      min-height: 100dvh;
-      background-color: #05040e;
-      color: #ffffff;
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      overflow: hidden;
-      overscroll-behavior: none;
-      touch-action: none;
-    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: var(--bg-primary); color: var(--text-primary); font-family: var(--font); overflow: hidden; }
+    .app-shell { width: 100%; height: 100%; background: var(--bg-primary); position: relative; display: flex; flex-direction: column; overflow: hidden; }
 
-    #game-container {
-      position: relative;
-      width: 100vw;
-      height: 100%;
-      min-height: 100dvh;
-      overflow: hidden;
-      background: #070514;
-      touch-action: none;
-    }
+    /* AUTH SCREENS */
+    .auth-screen { position: absolute; inset: 0; z-index: 80; background: var(--bg-primary); display: none; flex-direction: column; padding: calc(var(--sat) + 14px) 22px calc(var(--sab) + 26px); overflow-y: auto; }
+    .auth-screen.active { display: flex; }
+    .auth-topbar { display: flex; align-items: center; justify-content: space-between; height: 44px; flex-shrink: 0; }
+    .auth-back { background: none; border: none; color: var(--text-primary); font-size: 24px; cursor: pointer; padding: 4px 8px 4px 0; }
+    .theme-toggle-btn { background: none; border: none; font-size: 22px; cursor: pointer; color: var(--text-secondary); padding: 6px; }
 
-    #game-canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-      touch-action: none;
-    }
+    .welcome-center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding-bottom: 20px; }
+    .tg-brand-logo { width: 118px; height: 118px; border-radius: 30px; margin-bottom: 22px; overflow: hidden; display: flex; align-items: center; justify-content: center; box-shadow: 0 12px 32px rgba(108, 43, 217, 0.28); }
+    .tg-brand-logo img { width: 100%; height: 100%; object-fit: cover; }
+    .welcome-brand-title { font-size: 28px; font-weight: 700; margin-bottom: 8px; }
+    .welcome-brand-sub { font-size: 15px; color: var(--text-secondary); line-height: 1.4; max-width: 280px; margin-bottom: 22px; }
+    .tg-dots { display: flex; gap: 8px; justify-content: center; }
+    .tg-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-secondary); opacity: 0.35; }
+    .tg-dot.active { background: var(--accent); opacity: 1; }
+    .welcome-bottom { display: flex; flex-direction: column; align-items: center; gap: 18px; width: 100%; }
+    .lang-link { font-size: 15.5px; color: var(--text-secondary); font-weight: 500; cursor: pointer; }
+    .tg-pill-btn { width: 100%; height: 52px; border-radius: 26px; border: none; background: var(--tg-btn); color: #ffffff; font-size: 16px; font-weight: 600; cursor: pointer; }
 
-    .glass-panel {
-      background: rgba(13, 9, 32, 0.84);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(86, 225, 255, 0.36);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.48), inset 0 0 12px rgba(255, 79, 216, 0.08);
-    }
+    .auth-step-body { flex: 1; display: flex; flex-direction: column; padding-top: 22px; }
+    .step-title { font-size: 21px; font-weight: 700; text-align: center; margin-bottom: 8px; }
+    .step-sub { font-size: 14px; color: var(--text-secondary); text-align: center; line-height: 1.4; margin-bottom: 24px; padding: 0 10px; }
 
-    .touch-btn {
-      border-radius: 22px;
-      background: rgba(16, 12, 38, 0.82);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      border: 2px solid rgba(86, 225, 255, 0.55);
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55), 0 0 14px rgba(86, 225, 255, 0.22);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      color: #ffffff;
-      font-weight: 900;
-      touch-action: none;
-      transition: transform 0.05s ease, background-color 0.05s ease, border-color 0.05s ease, box-shadow 0.05s ease;
-    }
+    .country-box { border: 1px solid var(--border); border-radius: 12px; padding: 13px 16px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; font-size: 16px; }
+    .country-box select { border: none; background: none; color: var(--text-primary); font-size: 16px; outline: none; width: 100%; appearance: none; -webkit-appearance: none; }
 
-    .touch-btn.active {
-      transform: scale(0.92);
-      background: rgba(86, 225, 255, 0.34);
-      border-color: #56e1ff;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6), 0 0 24px rgba(86, 225, 255, 0.78);
-    }
+    .outlined-field { position: relative; border: 1.5px solid var(--text-primary); border-radius: 12px; padding: 13px 16px; display: flex; align-items: center; gap: 8px; margin-bottom: 18px; }
+    .outlined-label { position: absolute; top: -10px; left: 12px; background: var(--bg-primary); padding: 0 6px; font-size: 12.5px; color: var(--text-secondary); font-weight: 500; }
+    .outlined-field input { border: none; background: none; outline: none; color: var(--text-primary); font-size: 17px; flex: 1; min-width: 0; }
+    .phone-code-prefix { font-size: 17px; color: var(--text-primary); font-weight: 500; padding-right: 8px; border-right: 1px solid var(--border); }
 
-    .touch-gas {
-      border-color: rgba(77, 255, 145, 0.72);
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55), 0 0 16px rgba(77, 255, 145, 0.25);
-    }
+    .auth-next-row { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; }
+    .circle-next-btn { width: 54px; height: 54px; border-radius: 50%; border: none; background: var(--tg-btn); color: #fff; font-size: 22px; cursor: pointer; display: flex; align-items: center; justify-content: center; margin-left: auto; }
+    .auth-error { color: var(--red); font-size: 13.5px; text-align: center; margin-bottom: 10px; min-height: 18px; }
 
-    .touch-gas.active {
-      background: rgba(77, 255, 145, 0.36);
-      border-color: #4dff91;
-      box-shadow: 0 0 26px rgba(77, 255, 145, 0.85);
-    }
+    .code-boxes { display: flex; justify-content: center; gap: 10px; margin: 12px 0 24px; }
+    .code-box { width: 46px; height: 54px; border: 1.5px solid var(--border); border-radius: 10px; background: transparent; color: var(--text-primary); font-size: 22px; font-weight: 600; text-align: center; outline: none; }
+    .code-box:focus { border-color: var(--text-primary); border-width: 2px; }
+    .code-resend-link { text-align: center; font-size: 15px; color: var(--text-primary); font-weight: 500; cursor: pointer; margin-top: 6px; }
 
-    .touch-brake {
-      border-color: rgba(255, 92, 124, 0.68);
-    }
+    /* MAIN APP */
+    .top-bar { position: absolute; top: calc(var(--sat) + 8px); left: 12px; right: 12px; height: 48px; z-index: 30; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; border-radius: 24px; background: var(--glass-bg); backdrop-filter: blur(22px) saturate(180%); -webkit-backdrop-filter: blur(22px) saturate(180%); border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow); }
+    .app-shell.classic-ui .top-bar { top: 0; left: 0; right: 0; height: calc(var(--sat) + 52px); padding-top: var(--sat); border-radius: 0; border: none; border-bottom: 0.5px solid var(--border); box-shadow: none; background: var(--bg-secondary); backdrop-filter: none; }
+    .top-title { font-size: 16.5px; font-weight: 600; text-align: center; display: flex; flex-direction: column; align-items: center; max-width: 58%; }
+    .top-title span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .top-sub { font-size: 11px; color: var(--text-secondary); font-weight: 400; }
+    .nav-btn { background: none; border: none; color: var(--accent); font-size: 16px; font-weight: 500; cursor: pointer; padding: 6px 2px; }
 
-    .touch-brake.active {
-      background: rgba(255, 92, 124, 0.38);
-      border-color: #ff5c7c;
-      box-shadow: 0 0 24px rgba(255, 92, 124, 0.85);
-    }
+    .screens-container { flex: 1; position: relative; overflow: hidden; }
+    .screen { position: absolute; inset: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: calc(var(--sat) + 68px) 14px calc(var(--sab) + 92px); background: var(--bg-primary); display: none; }
+    .app-shell.classic-ui .screen { padding: calc(var(--sat) + 60px) 0 calc(var(--sab) + 74px); }
+    .screen.active { display: block; }
+    .screen::-webkit-scrollbar { display: none; }
 
-    .touch-nitro {
-      border-color: rgba(255, 79, 216, 0.75);
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55), 0 0 16px rgba(255, 79, 216, 0.3);
-    }
+    .bottom-bar { position: absolute; bottom: calc(var(--sab) + 10px); left: 12px; right: 12px; height: 60px; z-index: 30; display: flex; align-items: center; justify-content: space-around; border-radius: 30px; background: var(--glass-bg); backdrop-filter: blur(22px) saturate(180%); -webkit-backdrop-filter: blur(22px) saturate(180%); border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow); }
+    .app-shell.classic-ui .bottom-bar { bottom: 0; left: 0; right: 0; height: calc(var(--sab) + 54px); padding-bottom: var(--sab); border-radius: 0; border: none; border-top: 0.5px solid var(--border); box-shadow: none; background: var(--bg-secondary); backdrop-filter: none; }
+    .tab-item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--text-secondary); font-size: 10.5px; font-weight: 500; background: none; border: none; padding: 4px 0; position: relative; cursor: pointer; }
+    .tab-item.active { color: var(--accent); }
+    .tab-item svg { width: 22px; height: 22px; fill: currentColor; }
+    .tab-badge { position: absolute; top: 0; right: 24%; background: var(--red); color: #fff; font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 10px; display: none; }
 
-    .touch-nitro.active {
-      background: rgba(255, 79, 216, 0.42);
-      border-color: #ff4fd8;
-      box-shadow: 0 0 28px rgba(255, 79, 216, 0.9);
-    }
+    .folders-bar { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 10px; }
+    .folders-bar::-webkit-scrollbar { display: none; }
+    .app-shell.classic-ui .folders-bar { padding: 2px 14px 10px; }
+    .folder-chip { padding: 6px 12px; border-radius: 16px; background: var(--bg-secondary); color: var(--text-secondary); font-size: 13px; font-weight: 600; border: none; white-space: nowrap; }
+    .folder-chip.active { background: var(--accent); color: #fff; }
+    .search-box { background: var(--bg-secondary); border-radius: 12px; padding: 8px 12px; display: flex; align-items: center; gap: 8px; margin-bottom: 10px; color: var(--text-secondary); }
+    .app-shell.classic-ui .search-box { margin: 0 14px 10px; }
+    .search-box input { background: none; border: none; outline: none; color: var(--text-primary); font-size: 15px; width: 100%; }
 
-    @keyframes sirenFlash {
-      0%, 100% { box-shadow: inset 0 0 44px rgba(255, 42, 95, 0.42); }
-      50% { box-shadow: inset 0 0 44px rgba(56, 189, 248, 0.42); }
-    }
+    .chat-list, .ios-group { background: var(--bg-secondary); border-radius: 16px; overflow: hidden; }
+    .app-shell.classic-ui .chat-list, .app-shell.classic-ui .ios-group { border-radius: 0; border-top: 0.5px solid var(--border); border-bottom: 0.5px solid var(--border); }
+    .chat-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; position: relative; cursor: pointer; }
+    .chat-row:active { background: var(--bg-tertiary); }
+    .chat-row:not(:last-child)::after { content: ""; position: absolute; bottom: 0; left: 76px; right: 0; height: 0.5px; background: var(--border); }
+    .avatar { width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; color: #fff; flex-shrink: 0; overflow: hidden; }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .chat-info { flex: 1; min-width: 0; }
+    .chat-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px; }
+    .chat-name { font-size: 15.5px; font-weight: 600; display: flex; align-items: center; gap: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .chat-time { font-size: 12px; color: var(--text-secondary); flex-shrink: 0; }
+    .chat-bottom { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .chat-msg { font-size: 13.5px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .unread-badge { background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 12px; }
 
-    .siren-ring {
-      animation: sirenFlash 0.45s infinite;
-    }
+    /* Chat Detail */
+    #screen-chat-detail { padding-bottom: calc(var(--sab) + 125px); }
+    .chat-messages { display: flex; flex-direction: column; gap: 8px; padding: 4px 2px; }
+    .app-shell.classic-ui .chat-messages { padding: 8px 14px; }
+    .msg-bubble { max-width: 80%; padding: 8px 12px; border-radius: 18px; font-size: 15px; line-height: 1.35; word-wrap: break-word; }
+    .msg-in { align-self: flex-start; background: var(--msg-in); border-bottom-left-radius: 5px; }
+    .msg-out { align-self: flex-end; background: var(--msg-out); color: #fff; border-bottom-right-radius: 5px; }
+    .msg-sender { font-size: 12px; font-weight: 700; color: var(--accent); margin-bottom: 2px; }
+    .msg-meta { font-size: 10.5px; opacity: 0.72; display: flex; justify-content: flex-end; gap: 4px; margin-top: 3px; }
+    .msg-img { max-width: 210px; border-radius: 12px; display: block; margin-bottom: 4px; }
 
-    input[type="range"] {
-      accent-color: #56e1ff;
-    }
+    .chat-composer-wrap { position: absolute; bottom: calc(var(--sab) + 8px); left: 10px; right: 10px; z-index: 35; display: none; flex-direction: column; gap: 6px; }
+    .app-shell.classic-ui .chat-composer-wrap { bottom: 0; left: 0; right: 0; background: var(--bg-secondary); border-top: 0.5px solid var(--border); padding: 6px 10px calc(var(--sab) + 8px); }
+    .reply-preview-bar { background: var(--glass-bg); backdrop-filter: blur(18px); border-radius: 14px; padding: 7px 12px; display: none; align-items: center; justify-content: space-between; font-size: 13px; border-left: 3px solid var(--accent); }
+    .reply-preview-bar.show { display: flex; }
+    .chat-input-bar { height: 46px; border-radius: 23px; background: var(--glass-bg); backdrop-filter: blur(20px); border: 1px solid var(--glass-border); display: flex; align-items: center; padding: 0 6px 0 8px; gap: 4px; }
+    .app-shell.classic-ui .chat-input-bar { border-radius: 20px; background: var(--bg-tertiary); border: none; }
+    .chat-input-bar input { flex: 1; background: none; border: none; outline: none; color: var(--text-primary); font-size: 15px; min-width: 0; }
+    .icon-btn { background: none; border: none; color: var(--text-secondary); font-size: 18px; cursor: pointer; padding: 4px; }
+    .send-btn { width: 34px; height: 34px; border-radius: 50%; border: none; background: var(--accent); color: #fff; font-size: 16px; flex-shrink: 0; }
+    .emoji-drawer { background: var(--bg-secondary); border-radius: 18px; padding: 10px; display: none; grid-template-columns: repeat(7, 1fr); gap: 6px; border: 1px solid var(--border); }
+    .emoji-drawer.show { display: grid; }
+    .emoji-item { font-size: 23px; text-align: center; cursor: pointer; padding: 3px; }
+
+    /* Profile & Settings */
+    .profile-card { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 18px 16px; border-radius: 20px; margin-bottom: 14px; background: var(--bg-secondary); }
+    .app-shell.classic-ui .profile-card { border-radius: 0; }
+    .profile-avatar { width: 82px; height: 82px; border-radius: 50%; background: linear-gradient(135deg,#7c3aed,#ff9f0a); display: flex; align-items: center; justify-content: center; font-size: 36px; margin-bottom: 10px; overflow: hidden; }
+    .profile-name { font-size: 20px; font-weight: 700; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; }
+    .profile-sub { font-size: 13px; color: var(--text-secondary); margin-top: 3px; }
+    .profile-balances { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; justify-content: center; }
+    .balance-pill { background: rgba(128,128,128,0.14); border: 1px solid var(--border); padding: 4px 10px; border-radius: 14px; font-size: 12.5px; font-weight: 600; }
+    .supporter-pill { background: linear-gradient(135deg,#ff375f,#bf5af2); color: #fff; font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 10px; }
+
+    .section-header { font-size: 12.5px; text-transform: uppercase; color: var(--text-secondary); padding: 0 16px 6px; margin-top: 16px; }
+    .section-footer { font-size: 12px; color: var(--text-secondary); padding: 6px 16px 0; line-height: 1.35; }
+    .ios-row { display: flex; align-items: center; justify-content: space-between; padding: 11px 16px; min-height: 46px; position: relative; gap: 12px; cursor: pointer; }
+    .ios-row:active { background: var(--bg-tertiary); }
+    .ios-row:not(:last-child)::after { content: ""; position: absolute; bottom: 0; left: 16px; right: 0; height: 0.5px; background: var(--border); }
+    .row-left { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; }
+    .row-icon { width: 30px; height: 30px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; color: #fff; flex-shrink: 0; overflow: hidden; }
+    .row-icon img { width: 100%; height: 100%; object-fit: cover; }
+    .row-title { font-size: 15.5px; }
+    .row-desc { font-size: 12px; color: var(--text-secondary); margin-top: 2px; line-height: 1.3; }
+    .row-right { display: flex; align-items: center; gap: 6px; color: var(--text-secondary); font-size: 14.5px; flex-shrink: 0; }
+    .fruit-btn-row { background: linear-gradient(90deg, rgba(124,58,237,0.16), rgba(255,159,10,0.08)); }
+
+    .switch { position: relative; width: 51px; height: 31px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; inset: 0; background: #39393d; transition: .25s; border-radius: 34px; }
+    body.light-theme .slider { background: #e5e5ea; }
+    .slider:before { position: absolute; content: ""; height: 27px; width: 27px; left: 2px; bottom: 2px; background: #fff; transition: .25s; border-radius: 50%; }
+    input:checked + .slider { background: var(--green); }
+    input:checked + .slider:before { transform: translateX(20px); }
+
+    /* 🤩 Ghost Hero */
+    .ghost-hero { background: linear-gradient(145deg,#1d1d26,#2d1b2e); border: 1px solid rgba(255,255,255,0.12); border-radius: 22px; padding: 20px 16px; text-align: center; margin-bottom: 14px; }
+    body.light-theme .ghost-hero { background: linear-gradient(145deg,#ffffff,#f4eeff); border-color: rgba(124,58,237,0.2); }
+    .app-shell.classic-ui .ghost-hero { margin: 10px 14px 14px; }
+    .emoji-stage { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 92px; height: 92px; margin-bottom: 6px; cursor: pointer; }
+    .star-emoji { font-size: 62px; animation: floatEmoji 2.8s ease-in-out infinite; z-index: 2; }
+    .star-emoji.hyper { animation: hyperParty 0.85s ease-in-out infinite; filter: drop-shadow(0 0 22px rgba(255,55,95,0.85)); }
+    .sparkle { position: absolute; font-size: 18px; animation: sparkleOrbit 3s linear infinite; }
+    .s1 { top: 4px; left: 4px; } .s2 { top: 6px; right: 2px; animation-delay: .8s; }
+    .s3 { bottom: 6px; left: 10px; animation-delay: 1.6s; } .s4 { bottom: 4px; right: 8px; animation-delay: 2.2s; }
+    @keyframes floatEmoji { 0%,100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-9px) rotate(5deg) scale(1.08); } }
+    @keyframes hyperParty { 0%,100% { transform: scale(1.08) rotate(-8deg); } 50% { transform: translateY(-10px) scale(1.18) rotate(8deg); } }
+    @keyframes sparkleOrbit { 0%,100% { transform: scale(.7); opacity: .4; } 50% { transform: scale(1.25); opacity: 1; } }
+    .ghost-status-badge { display: inline-block; margin-top: 8px; padding: 5px 14px; border-radius: 20px; font-size: 12.5px; font-weight: 600; background: rgba(128,128,128,0.16); color: var(--text-secondary); }
+    .ghost-status-badge.on { background: rgba(48,209,88,0.2); color: var(--green); }
+
+    .fruitgram-bottom-bar { position: absolute; bottom: calc(var(--sab) + 10px); left: 12px; right: 12px; z-index: 35; display: none; gap: 10px; }
+    .app-shell.classic-ui .fruitgram-bottom-bar { bottom: 0; left: 0; right: 0; padding: 10px 14px calc(var(--sab) + 12px); background: var(--bg-secondary); border-top: 0.5px solid var(--border); }
+    .fg-bottom-btn { flex: 1; height: 48px; border-radius: 24px; border: 1px solid var(--glass-border); background: var(--glass-bg); backdrop-filter: blur(20px); color: var(--text-primary); font-size: 15.5px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 6px; }
+    .fg-bottom-btn.primary { background: linear-gradient(135deg,#0a84ff,#5e5ce6); color: #fff; border: none; }
+
+    .inapp-notif { position: absolute; top: calc(var(--sat) + 8px); left: 12px; right: 12px; z-index: 120; background: rgba(30,30,34,0.94); backdrop-filter: blur(18px); color: #fff; border-radius: 18px; padding: 11px 14px; display: flex; align-items: center; gap: 10px; box-shadow: 0 12px 30px rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.14); transform: translateY(-160%); transition: transform 0.3s ease; }
+    .inapp-notif.show { transform: translateY(0); }
+
+    .modal-backdrop { position: absolute; inset: 0; background: rgba(0,0,0,0.55); backdrop-filter: blur(4px); z-index: 100; display: none; align-items: center; justify-content: center; padding: 20px; }
+    .modal-backdrop.open { display: flex; }
+    .modal-box { width: 100%; max-width: 340px; background: var(--bg-secondary); border-radius: 20px; padding: 18px; border: 1px solid var(--border); max-height: 80vh; overflow-y: auto; }
+    .modal-title { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+    .modal-sub { font-size: 13px; color: var(--text-secondary); margin-bottom: 12px; }
+    .modal-input { width: 100%; padding: 11px 13px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg-tertiary); color: var(--text-primary); font-size: 15px; outline: none; margin-bottom: 10px; }
+    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
+    .modal-btn { padding: 9px 15px; border-radius: 12px; border: none; font-size: 14.5px; font-weight: 600; }
+    .modal-btn.cancel { background: var(--bg-tertiary); color: var(--text-primary); }
+    .modal-btn.save { background: var(--accent); color: #fff; }
+    .option-chip { display: inline-block; padding: 7px 11px; margin: 3px; border-radius: 12px; background: var(--bg-tertiary); font-size: 13.5px; border: 1px solid transparent; }
+    .option-chip.selected { border-color: var(--accent); background: rgba(10,132,255,0.22); }
+    .restart-banner { position: absolute; top: calc(var(--sat) + 64px); left: 16px; right: 16px; background: #2c2c2e; color: #fff; padding: 11px 14px; border-radius: 14px; display: flex; align-items: center; justify-content: space-between; z-index: 95; opacity: 0; pointer-events: none; transition: 0.25s; }
+    .restart-banner.show { opacity: 1; pointer-events: auto; }
+    .fx-particle { position: absolute; font-size: 24px; pointer-events: none; z-index: 140; animation: fxFly 1.3s ease-out forwards; }
+    @keyframes fxFly { 0% { transform: translateY(0) scale(0.6); opacity: 1; } 100% { transform: translateY(-250px) translateX(var(--dx,20px)) scale(1.4); opacity: 0; } }
+    .secondary-btn { width: 100%; padding: 12px; border-radius: 14px; border: none; background: var(--bg-tertiary); color: var(--text-primary); font-size: 15px; font-weight: 600; cursor: pointer; margin-top: 8px; }
   </style>
 </head>
-<body>
-  <div id="game-container">
-    <canvas id="game-canvas"></canvas>
+<body class="light-theme">
 
-    <div id="siren-overlay" class="fixed inset-0 pointer-events-none z-10 hidden siren-ring"></div>
+<div class="app-shell" id="appShell">
 
-    <!-- Top HUD -->
-    <header
-      class="fixed top-0 left-0 right-0 z-20 flex items-start justify-between px-3.5 pointer-events-none"
-      style="padding-top: max(12px, env(safe-area-inset-top));"
-    >
-      <div class="glass-panel rounded-2xl px-3.5 py-2.5 min-w-[172px] max-w-[65%]">
-        <div class="flex items-baseline justify-between gap-2">
-          <span
-            id="hud-cash"
-            class="text-2xl font-black tracking-tight text-[#4dff91] leading-none tabular-nums"
-            style="text-shadow: 0 0 12px rgba(77, 255, 145, 0.65);"
-          >
-            $0
-          </span>
-          <span id="hud-speed" class="text-xs font-bold text-[#94a3b8] tabular-nums">
-            0 км/ч
-          </span>
-        </div>
+  <!-- Push Banner -->
+  <div class="inapp-notif" id="inappNotif" onclick="handleNotifClick()">
+    <div style="font-size:26px;" id="notifIcon">🍑</div>
+    <div style="flex:1; min-width:0;">
+      <div style="font-weight:700; font-size:14px;" id="notifTitle">FruitGram</div>
+      <div style="font-size:13px; color:#ccc; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" id="notifText">Нове повідомлення</div>
+    </div>
+  </div>
 
-        <div class="flex items-center justify-between gap-2 mt-1.5">
-          <span
-            id="hud-stars"
-            class="text-lg tracking-wider text-[#ffd166] leading-none"
-            style="text-shadow: 0 0 10px rgba(255, 209, 102, 0.7);"
-          >
-            ☆☆☆☆☆
-          </span>
-          <span id="hud-explosions" class="text-xs font-extrabold text-[#ff9f1c] tabular-nums">
-            💥 0
-          </span>
-        </div>
-
-        <div class="mt-1.5 pt-1.5 border-t border-white/10 flex items-center justify-between gap-2 text-[11px]">
-          <span id="hud-status" class="text-[#56e1ff] font-bold truncate">
-            МИССИЯ: МАЯК $
-          </span>
-          <span id="hud-target" class="font-extrabold text-[#4dff91] tabular-nums shrink-0">
-            +$5 000 • 180м
-          </span>
-        </div>
+  <!-- AUTH 1: WELCOME -->
+  <div class="auth-screen" id="auth-welcome">
+    <div class="auth-topbar">
+      <div></div>
+      <button class="theme-toggle-btn" onclick="toggleTheme()">🌙</button>
+    </div>
+    <div class="welcome-center">
+      <div class="tg-brand-logo">
+        <img src="icon.png" alt="FruitGram" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+        <svg viewBox="0 0 120 120" style="display:none; width:100%; height:100%;">
+          <defs><linearGradient id="fgBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#a824ff"/><stop offset="100%" stop-color="#5300d6"/></linearGradient></defs>
+          <rect width="120" height="120" rx="28" fill="url(#fgBg)"/>
+          <circle cx="60" cy="48" r="24" fill="#ff9500" stroke="#220044" stroke-width="3"/>
+          <path d="M62 24 C68 12, 82 14, 86 22 C76 28, 66 28, 62 24Z" fill="#34c759" stroke="#220044" stroke-width="2.5"/>
+          <path d="M22 58 L95 36 L68 84 L55 72 L40 80 L43 64 Z" fill="#ffffff" stroke="#220044" stroke-width="3" stroke-linejoin="round"/>
+          <text x="60" y="106" text-anchor="middle" fill="#fff" font-family="Arial Black,sans-serif" font-size="16" font-weight="900">Fruit<tspan fill="#ff9f0a">Gram</tspan></text>
+        </svg>
       </div>
-
-      <div class="flex flex-col items-end gap-2 pointer-events-auto">
-        <button
-          id="hud-mp-btn"
-          type="button"
-          class="glass-panel rounded-xl px-2.5 py-1.5 text-[10px] font-extrabold tracking-wider uppercase text-[#4dff91] active:scale-95 transition"
-        >
-          🌐 ОНЛАЙН (1)
-        </button>
-        <div class="flex items-center gap-1.5">
-          <button
-            id="hud-mute-btn"
-            type="button"
-            aria-label="Звук"
-            class="glass-panel rounded-xl w-9 h-9 flex items-center justify-center text-sm active:scale-90 transition"
-          >
-            🔊
-          </button>
-          <button
-            id="hud-settings-btn"
-            type="button"
-            aria-label="Настройки"
-            class="glass-panel rounded-xl w-9 h-9 flex items-center justify-center text-sm active:scale-90 transition"
-          >
-            ⚙
-          </button>
-          <button
-            id="hud-restart-btn"
-            type="button"
-            aria-label="Рестарт"
-            class="glass-panel rounded-xl px-2.5 h-9 flex items-center justify-center text-xs font-black text-white/90 active:scale-90 transition"
-          >
-            РЕСТАРТ
-          </button>
-        </div>
-      </div>
-    </header>
-
-    <!-- Arrest progress meter -->
-    <div
-      id="arrest-banner"
-      class="fixed left-1/2 -translate-x-1/2 z-20 pointer-events-none hidden w-[244px] sm:w-[280px]"
-      style="top: calc(max(12px, env(safe-area-inset-top)) + 110px);"
-    >
-      <div class="glass-panel border-[#ff3b6b] rounded-2xl px-3.5 py-2 text-center shadow-[0_0_24px_rgba(255,59,107,0.55)]">
-        <div class="text-xs font-black tracking-wider uppercase text-[#ff5c7c] animate-pulse">
-          🚨 ПОЛИЦИЯ ЗАДЕРЖИВАЕТ!
-        </div>
-        <div class="w-full h-2.5 bg-black/60 rounded-full overflow-hidden mt-1.5 border border-white/15">
-          <div
-            id="arrest-bar"
-            class="h-full bg-gradient-to-r from-[#ff3b6b] via-[#ff85a1] to-[#38bdf8]"
-            style="width: 0%;"
-          ></div>
-        </div>
-        <div class="text-[10px] text-white/80 font-semibold mt-1">
-          Жмите ГАЗ или НИТРО, чтобы оторваться!
-        </div>
+      <div class="welcome-brand-title">FruitGram</div>
+      <div class="welcome-brand-sub">Найшвидший месенджер у світі.<br>Безплатний і захищений.</div>
+      <div class="tg-dots">
+        <span class="tg-dot active"></span><span class="tg-dot"></span><span class="tg-dot"></span>
+        <span class="tg-dot"></span><span class="tg-dot"></span><span class="tg-dot"></span>
       </div>
     </div>
-
-    <!-- Touch Controls -->
-    <div
-      id="touch-controls"
-      class="fixed bottom-0 left-0 right-0 z-20 flex items-end justify-between px-3.5 pointer-events-none"
-      style="padding-bottom: max(14px, env(safe-area-inset-bottom));"
-    >
-      <div class="flex items-center gap-3 pointer-events-auto">
-        <button
-          id="btn-left"
-          type="button"
-          aria-label="Поворот влево"
-          class="touch-btn w-[74px] h-[74px] sm:w-[82px] sm:h-[82px]"
-        >
-          <span class="text-2xl leading-none">◀</span>
-          <span class="text-[10px] font-extrabold tracking-wider text-white/75 mt-1">ВЛЕВО</span>
-        </button>
-
-        <button
-          id="btn-right"
-          type="button"
-          aria-label="Поворот вправо"
-          class="touch-btn w-[74px] h-[74px] sm:w-[82px] sm:h-[82px]"
-        >
-          <span class="text-2xl leading-none">▶</span>
-          <span class="text-[10px] font-extrabold tracking-wider text-white/75 mt-1">ВПРАВО</span>
-        </button>
-      </div>
-
-      <div class="flex flex-col items-end gap-2.5 pointer-events-auto">
-        <button
-          id="btn-nitro"
-          type="button"
-          aria-label="Нитро"
-          class="touch-btn touch-nitro px-3.5 py-2 min-w-[118px]"
-        >
-          <div class="flex items-center gap-1.5">
-            <span class="text-sm">⚡</span>
-            <span class="text-xs font-black tracking-wider">НИТРО</span>
-          </div>
-          <div class="w-full h-1.5 bg-black/50 rounded-full overflow-hidden mt-1">
-            <div id="nitro-bar" class="h-full bg-[#ff4fd8]" style="width: 100%;"></div>
-          </div>
-        </button>
-
-        <div class="flex items-end gap-3">
-          <button
-            id="btn-brake"
-            type="button"
-            aria-label="Тормоз"
-            class="touch-btn touch-brake w-[70px] h-[74px] sm:w-[78px] sm:h-[82px]"
-          >
-            <span class="text-xl leading-none">▼</span>
-            <span class="text-[9px] font-extrabold tracking-wider text-[#ff8fa3] mt-1">ТОРМОЗ</span>
-          </button>
-
-          <button
-            id="btn-gas"
-            type="button"
-            aria-label="Газ"
-            class="touch-btn touch-gas w-[84px] h-[88px] sm:w-[94px] sm:h-[98px]"
-          >
-            <span class="text-2xl leading-none">▲</span>
-            <span class="text-xs font-black tracking-wider text-[#4dff91] mt-1">ГАЗ</span>
-          </button>
-        </div>
-      </div>
+    <div class="welcome-bottom">
+      <div class="lang-link" onclick="startTelegramLoginFlow()">Продовжити українською</div>
+      <button class="tg-pill-btn" onclick="startTelegramLoginFlow()">Почати спілкування</button>
     </div>
+  </div>
 
-    <!-- Start Menu Modal -->
-    <div
-      id="start-modal"
-      class="fixed inset-0 z-30 flex items-center justify-center p-5 bg-[#05040e]/85 backdrop-blur-md"
-    >
-      <div class="glass-panel rounded-3xl p-6 sm:p-7 max-w-sm w-full text-center border-[#56e1ff]/55">
-        <div class="inline-block px-3 py-1 rounded-full bg-[#56e1ff]/15 border border-[#56e1ff]/45 text-[#56e1ff] text-xs font-extrabold tracking-widest uppercase mb-3">
-          Android + iPhone • Онлайн
-        </div>
-        <h1
-          class="text-3xl sm:text-4xl font-black tracking-tight text-white"
-          style="text-shadow: 0 0 20px rgba(86, 225, 255, 0.65);"
-        >
-          NEON PURSUIT
-        </h1>
-        <p class="text-sm text-[#c4bee2] mt-3 leading-relaxed">
-          Играй один или по сети с другом! Собирайте зелёные маяки <span class="text-[#4dff91] font-bold">+$5 000</span>. Если в вас врезаются — виноваты они, и за ними выезжают копы!
-        </p>
-
-        <div class="flex flex-col gap-2.5 mt-5">
-          <button
-            id="menu-start-btn"
-            type="button"
-            class="w-full py-4 rounded-2xl font-black text-base tracking-wider uppercase text-[#070512] bg-gradient-to-r from-[#4dff91] via-[#56e1ff] to-[#ff4fd8] shadow-[0_0_26px_rgba(86,225,255,0.6)] active:scale-95 transition"
-          >
-            ОДИНОЧНАЯ ИГРА
-          </button>
-
-          <button
-            id="menu-mp-btn"
-            type="button"
-            class="w-full py-3.5 rounded-2xl font-black text-sm tracking-wider uppercase text-white bg-[#56e1ff]/20 border border-[#56e1ff] shadow-[0_0_20px_rgba(86,225,255,0.35)] active:scale-95 transition"
-          >
-            🌐 МУЛЬТИПЛЕЙЕР (ПО СЕТИ)
-          </button>
-
-          <div class="grid grid-cols-2 gap-2.5">
-            <button
-              id="menu-settings-btn"
-              type="button"
-              class="py-3 rounded-2xl font-extrabold text-xs tracking-wider uppercase bg-white/10 border border-white/20 text-white active:scale-95 transition"
-            >
-              ⚙ НАСТРОЙКИ
-            </button>
-            <button
-              id="menu-mute-btn"
-              type="button"
-              class="py-3 rounded-2xl font-extrabold text-xs tracking-wider uppercase bg-white/10 border border-white/20 text-white active:scale-95 transition"
-            >
-              🔊 ЗВУК: ВКЛ
-            </button>
-          </div>
-        </div>
-      </div>
+  <!-- AUTH 1.5: API KEYS (если не вписаны в код) -->
+  <div class="auth-screen" id="auth-api">
+    <div class="auth-topbar">
+      <button class="auth-back" onclick="goAuth('welcome')">←</button>
+      <div></div>
     </div>
-
-    <!-- Multiplayer Modal -->
-    <div
-      id="mp-modal"
-      class="fixed inset-0 z-40 hidden items-center justify-center p-5 bg-[#05040e]/88 backdrop-blur-md"
-    >
-      <div class="glass-panel rounded-3xl p-6 max-w-sm w-full border-[#56e1ff]/60 text-center">
-        <h2 class="text-2xl font-black tracking-tight text-white">🌐 МУЛЬТИПЛЕЙЕР</h2>
-        <p class="text-xs text-[#b9b2dc] mt-1">
-          Играйте вдвоём на Android, iPhone или ПК через интернет
-        </p>
-
-        <div class="mt-4 bg-black/40 rounded-2xl p-3.5 border border-white/10 text-left">
-          <div class="text-[11px] font-bold text-[#94a3b8] uppercase">Твой ник в игре</div>
-          <input
-            id="mp-nick-input"
-            type="text"
-            maxlength="12"
-            value="Игрок"
-            class="mt-1.5 w-full bg-white/10 border border-white/20 rounded-xl px-3 py-2 text-sm font-bold text-white focus:outline-none focus:border-[#56e1ff]"
-          />
-        </div>
-
-        <!-- Host Room -->
-        <div class="mt-3 bg-black/40 rounded-2xl p-3.5 border border-[#4dff91]/30">
-          <button
-            id="mp-create-btn"
-            type="button"
-            class="w-full py-3 rounded-xl font-black text-xs tracking-wider uppercase bg-[#4dff91] text-[#070512] active:scale-95 transition"
-          >
-            СОЗДАТЬ КОМНАТУ (ХОСТ)
-          </button>
-          <div id="mp-room-box" class="hidden mt-3">
-            <div class="text-[11px] text-[#b9b2dc]">Отправь этот код другу:</div>
-            <div class="flex items-center justify-center gap-2 mt-1">
-              <span
-                id="mp-room-code"
-                class="text-2xl font-black tracking-widest text-[#56e1ff] bg-black/60 px-3 py-1 rounded-xl border border-[#56e1ff]/40"
-              >
-                ----
-              </span>
-              <button
-                id="mp-copy-btn"
-                type="button"
-                class="px-3 py-2 rounded-xl bg-white/15 text-xs font-extrabold text-white active:scale-95 transition"
-              >
-                КОПИЯ
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Join Room -->
-        <div class="mt-3 bg-black/40 rounded-2xl p-3.5 border border-[#ff4fd8]/30">
-          <div class="text-[11px] font-bold text-[#b9b2dc] uppercase mb-1.5">Или введи код друга</div>
-          <div class="flex gap-2">
-            <input
-              id="mp-join-input"
-              type="text"
-              maxlength="10"
-              placeholder="КОД КОМНАТЫ"
-              class="w-full bg-white/10 border border-white/20 rounded-xl px-3 py-2.5 text-sm font-black uppercase tracking-wider text-white text-center focus:outline-none focus:border-[#ff4fd8]"
-            />
-            <button
-              id="mp-join-btn"
-              type="button"
-              class="px-4 py-2.5 rounded-xl font-black text-xs uppercase bg-gradient-to-r from-[#56e1ff] to-[#ff4fd8] text-[#070512] shrink-0 active:scale-95 transition"
-            >
-              ВОЙТИ
-            </button>
-          </div>
-        </div>
-
-        <div id="mp-status-text" class="mt-3 text-xs font-bold text-[#ffd166] min-h-[18px]">
-          Статус: не подключено
-        </div>
-
-        <div class="grid grid-cols-2 gap-2.5 mt-4">
-          <button
-            id="mp-play-btn"
-            type="button"
-            class="py-3 rounded-2xl font-black text-xs uppercase bg-[#4dff91]/20 border border-[#4dff91] text-[#4dff91] active:scale-95 transition"
-          >
-            В ИГРУ ▶
-          </button>
-          <button
-            id="mp-close-btn"
-            type="button"
-            class="py-3 rounded-2xl font-extrabold text-xs uppercase bg-white/10 border border-white/20 text-white active:scale-95 transition"
-          >
-            ЗАКРЫТЬ
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Settings Modal -->
-    <div
-      id="settings-modal"
-      class="fixed inset-0 z-40 hidden items-center justify-center p-5 bg-[#05040e]/88 backdrop-blur-md"
-    >
-      <div class="glass-panel rounded-3xl p-6 max-w-sm w-full border-[#56e1ff]/50">
-        <h2 class="text-2xl font-black tracking-tight text-white text-center">НАСТРОЙКИ</h2>
-
-        <div class="mt-5 space-y-4 text-sm">
-          <div class="flex items-center justify-between bg-black/35 rounded-2xl p-3.5 border border-white/10">
-            <div>
-              <div class="font-bold text-white">Звук (Web Audio)</div>
-              <div class="text-xs text-[#b9b2dc]">Двигатель, сирена, взрывы и $</div>
-            </div>
-            <button
-              id="setting-sound-toggle"
-              type="button"
-              class="px-3.5 py-2 rounded-xl font-black text-xs uppercase bg-[#4dff91] text-[#070512] active:scale-95 transition"
-            >
-              ВКЛ
-            </button>
-          </div>
-
-          <div class="bg-black/35 rounded-2xl p-3.5 border border-white/10">
-            <div class="flex items-center justify-between">
-              <span class="font-bold text-white">Громкость эффектов</span>
-              <span id="setting-volume-label" class="text-xs font-extrabold text-[#56e1ff] tabular-nums">75%</span>
-            </div>
-            <input
-              id="setting-volume-slider"
-              type="range"
-              min="0"
-              max="100"
-              value="75"
-              class="w-full mt-2.5"
-            />
-          </div>
-
-          <div class="bg-black/35 rounded-2xl p-3.5 border border-white/10">
-            <div class="flex items-center justify-between">
-              <span class="font-bold text-white">Чувствительность руля</span>
-              <span id="setting-steer-label" class="text-xs font-extrabold text-[#ff4fd8] tabular-nums">100%</span>
-            </div>
-            <input
-              id="setting-steer-slider"
-              type="range"
-              min="60"
-              max="150"
-              value="100"
-              class="w-full mt-2.5"
-            />
-          </div>
-        </div>
-
-        <button
-          id="settings-close-btn"
-          type="button"
-          class="mt-6 w-full py-3.5 rounded-2xl font-black text-sm tracking-wider uppercase bg-gradient-to-r from-[#56e1ff] to-[#ff4fd8] text-[#070512] active:scale-95 transition"
-        >
-          ГОТОВО
-        </button>
-      </div>
-    </div>
-
-    <!-- Game Over / Arrested Modal -->
-    <div
-      id="gameover-modal"
-      class="fixed inset-0 z-40 hidden items-center justify-center p-5 bg-[#09030e]/90 backdrop-blur-lg"
-    >
-      <div class="glass-panel border-[#ff3b6b] rounded-3xl p-6 sm:p-7 max-w-sm w-full text-center shadow-[0_0_40px_rgba(255,59,107,0.45)]">
-        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#ff3b6b]/20 border border-[#ff3b6b]/50 text-[#ff5c7c] text-xs font-black tracking-widest uppercase">
-          🚨 ПОЛИЦИЯ ПОЙМАЛА ВАС
-        </div>
-        <h2
-          class="text-3xl sm:text-4xl font-black tracking-tight text-[#ff4d79] mt-2.5"
-          style="text-shadow: 0 0 20px rgba(255, 77, 121, 0.7);"
-        >
-          АРЕСТОВАН! ВЫ ПРОИГРАЛИ
-        </h2>
-
-        <div class="grid grid-cols-2 gap-2.5 mt-5 text-left">
-          <div class="bg-black/45 rounded-2xl p-3 border border-white/10">
-            <div class="text-[11px] text-[#b9b2dc] font-semibold">ДЕНЬГИ</div>
-            <div id="stat-cash" class="text-lg font-black text-[#4dff91] mt-0.5 tabular-nums">$0</div>
-          </div>
-          <div class="bg-black/45 rounded-2xl p-3 border border-white/10">
-            <div class="text-[11px] text-[#b9b2dc] font-semibold">ВЗРЫВОВ КОПОВ</div>
-            <div id="stat-explosions" class="text-lg font-black text-[#ff9f1c] mt-0.5 tabular-nums">0</div>
-          </div>
-          <div class="bg-black/45 rounded-2xl p-3 border border-white/10">
-            <div class="text-[11px] text-[#b9b2dc] font-semibold">ВРЕМЯ</div>
-            <div id="stat-time" class="text-lg font-black text-white mt-0.5 tabular-nums">00:00</div>
-          </div>
-          <div class="bg-black/45 rounded-2xl p-3 border border-white/10">
-            <div class="text-[11px] text-[#b9b2dc] font-semibold">МАКС. РОЗЫСК</div>
-            <div id="stat-stars" class="text-base font-black text-[#ffd166] mt-0.5">☆☆☆☆☆</div>
-          </div>
-        </div>
-
-        <button
-          id="gameover-retry-btn"
-          type="button"
-          class="mt-6 w-full py-4 rounded-2xl font-black text-base tracking-wider uppercase text-white bg-gradient-to-r from-[#ff3b6b] to-[#ff4fd8] shadow-[0_0_24px_rgba(255,59,107,0.65)] active:scale-95 transition"
-        >
-          ИГРАТЬ СНОВА
-        </button>
+    <div class="auth-step-body">
+      <div class="step-title">Ключі Telegram API</div>
+      <div class="step-sub">Щоб код реально приходив у Telegram, введіть ваші <b>api_id</b> і <b>api_hash</b> з сайту <b>my.telegram.org</b> (лише 1 раз).</div>
+      <div class="outlined-field"><span class="outlined-label">api_id (число)</span><input id="apiIdInput" type="number" placeholder="Наприклад: 12345678" /></div>
+      <div class="outlined-field"><span class="outlined-label">api_hash</span><input id="apiHashInput" type="text" placeholder="32 символи з my.telegram.org" /></div>
+      <div class="auth-next-row">
+        <div></div>
+        <button class="circle-next-btn" onclick="saveApiKeysAndNext()">→</button>
       </div>
     </div>
   </div>
 
-  <script>
-    (function () {
+  <!-- AUTH 2: PHONE -->
+  <div class="auth-screen" id="auth-phone">
+    <div class="auth-topbar">
+      <button class="auth-back" onclick="goAuth('welcome')">←</button>
+      <button class="theme-toggle-btn" onclick="toggleTheme()">🌙</button>
+    </div>
+    <div class="auth-step-body">
+      <div class="step-title">Ваш номер телефону</div>
+      <div class="step-sub">Перевірте код країни і введіть свій номер телефону.</div>
+      <div class="country-box">
+        <select id="regCountry" onchange="document.getElementById('phonePrefix').textContent = this.value">
+          <option value="+380">🇺🇦 Україна (+380)</option>
+          <option value="+48">🇵🇱 Польща (+48)</option>
+          <option value="+49">🇩🇪 Німеччина (+49)</option>
+          <option value="+1">🇺🇸 США (+1)</option>
+          <option value="+44">🇬🇧 Велика Британія (+44)</option>
+        </select>
+        <span style="color:var(--text-secondary);">›</span>
+      </div>
+      <div class="outlined-field">
+        <span class="outlined-label">Номер телефону</span>
+        <span class="phone-code-prefix" id="phonePrefix">+380</span>
+        <input id="regPhone" type="tel" placeholder="73 118 39 37" />
+      </div>
+      <div class="auth-error" id="phoneErr"></div>
+      <div class="auth-next-row">
+        <div></div>
+        <button class="circle-next-btn" id="btnSendPhone" onclick="submitRealPhone()">→</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AUTH 3: CODE -->
+  <div class="auth-screen" id="auth-code">
+    <div class="auth-topbar">
+      <button class="auth-back" onclick="goAuth('phone')">←</button>
+      <div></div>
+    </div>
+    <div class="auth-step-body">
+      <div style="text-align:center; margin-bottom:14px;">
+        <svg width="86" height="58" viewBox="0 0 86 58" fill="none" stroke="currentColor" stroke-width="2.5">
+          <rect x="22" y="6" width="56" height="38" rx="4"/>
+          <line x1="16" y1="48" x2="82" y2="48" stroke-linecap="round"/>
+          <rect x="6" y="18" width="24" height="36" rx="4" fill="var(--bg-primary)"/>
+        </svg>
+      </div>
+      <div class="step-title">Перевірте повідомлення в Telegram</div>
+      <div class="step-sub" id="codeSubText">Ми надіслали код до Telegram для +380 ... на іншому вашому пристрої.</div>
+      <div class="code-boxes" id="codeBoxes">
+        <input class="code-box" type="tel" maxlength="1" oninput="handleCodeInput(this,0)" onkeydown="handleCodeKey(event,0)" />
+        <input class="code-box" type="tel" maxlength="1" oninput="handleCodeInput(this,1)" onkeydown="handleCodeKey(event,1)" />
+        <input class="code-box" type="tel" maxlength="1" oninput="handleCodeInput(this,2)" onkeydown="handleCodeKey(event,2)" />
+        <input class="code-box" type="tel" maxlength="1" oninput="handleCodeInput(this,3)" onkeydown="handleCodeKey(event,3)" />
+        <input class="code-box" type="tel" maxlength="1" oninput="handleCodeInput(this,4)" onkeydown="handleCodeKey(event,4)" />
+      </div>
+      <div class="auth-error" id="codeErr"></div>
+      <div class="code-resend-link" onclick="goAuth('phone')">Змінити номер телефону</div>
+    </div>
+  </div>
+
+  <!-- AUTH 4: 2FA PASSWORD -->
+  <div class="auth-screen" id="auth-password">
+    <div class="auth-topbar">
+      <button class="auth-back" onclick="goAuth('phone')">←</button>
+      <div></div>
+    </div>
+    <div class="auth-step-body">
+      <div class="step-title">Введіть пароль</div>
+      <div class="step-sub">Ваш акаунт Telegram захищений додатковим паролем (2FA).</div>
+      <div class="outlined-field">
+        <span class="outlined-label">Хмарний пароль</span>
+        <input id="regPassInput" type="password" placeholder="Введіть пароль Telegram" />
+        <span style="cursor:pointer;" onclick="const p=document.getElementById('regPassInput'); p.type=p.type==='password'?'text':'password'">👁️</span>
+      </div>
+      <div class="auth-error" id="passErr"></div>
+      <div class="auth-next-row">
+        <div></div>
+        <button class="circle-next-btn" id="btnSendPass" onclick="submitRealPassword()">→</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Bar -->
+  <div class="top-bar">
+    <div id="topLeft">
+      <button class="nav-btn" id="backBtn" style="display:none" onclick="goBack()">‹ Назад</button>
+      <span id="topEdit" style="color:var(--accent); font-size:15px; cursor:pointer;" onclick="toggleTheme()">Тема</span>
+    </div>
+    <div class="top-title">
+      <span id="topTitle">FruitGram</span>
+      <span class="top-sub" id="topSub" style="display:none"></span>
+    </div>
+    <div id="topRight" style="display:flex; gap:10px; align-items:center;">
+      <span style="width:26px; height:26px; display:inline-flex; align-items:center; justify-content:center; cursor:pointer;" onclick="openFruitGram()">
+        <img src="icon.png" style="width:26px; height:26px; border-radius:7px; object-fit:cover;" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" />
+        <span style="display:none; font-size:18px;">🍑</span>
+      </span>
+    </div>
+  </div>
+
+  <!-- Main Screens -->
+  <div class="screens-container">
+
+    <!-- CONTACTS -->
+    <div class="screen" id="screen-contacts">
+      <div class="search-box"><span>🔍</span><input type="text" placeholder="Пошук контактів Telegram" id="contactSearch" oninput="renderContacts()" /></div>
+      <div class="section-header" id="contactsCountHeader">Контакти Telegram (0)</div>
+      <div class="chat-list" id="contactsList"></div>
+    </div>
+
+    <!-- CHATS -->
+    <div class="screen active" id="screen-chats">
+      <div class="folders-bar">
+        <button class="folder-chip active" onclick="setFolder('all', this)">Усі</button>
+        <button class="folder-chip" onclick="setFolder('personal', this)">Особисті</button>
+        <button class="folder-chip" onclick="setFolder('groups', this)">Групи</button>
+        <button class="folder-chip" onclick="setFolder('channels', this)">Канали</button>
+        <button class="folder-chip" onclick="setFolder('unread', this)">Непрочитані</button>
+      </div>
+      <div class="search-box"><span>🔍</span><input type="text" placeholder="Пошук чатів Telegram" id="chatSearch" oninput="renderDialogs()" /></div>
+      <div class="chat-list" id="chatList"></div>
+    </div>
+
+    <!-- CHAT DETAIL -->
+    <div class="screen" id="screen-chat-detail">
+      <div class="chat-messages" id="chatMessages"></div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="screen" id="screen-settings">
+      <div class="profile-card" id="profileCard">
+        <div class="profile-avatar" id="profileAvatar">🍑</div>
+        <div class="profile-name">
+          <span id="profileNameText">Fruit User</span>
+          <span id="localPremBadge" style="display:none">⭐</span>
+          <span class="supporter-pill" id="supporterPill" style="display:none">SUPPORTER</span>
+        </div>
+        <div class="profile-sub" id="profileSubText">Telegram</div>
+        <div class="profile-balances" id="profileBalances"></div>
+      </div>
+
+      <div class="ios-group">
+        <div class="ios-row fruit-btn-row" onclick="openFruitGram()">
+          <div class="row-left">
+            <div class="row-icon" style="background:linear-gradient(135deg,#7c3aed,#ff9f0a)">
+              <img src="icon.png" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" />
+              <span style="display:none;">🍑</span>
+            </div>
+            <div><div class="row-title" style="font-weight:700;">FruitGram</div><div class="row-desc">Спрятать себя 🤩, Client, Liquid Glass</div></div>
+          </div>
+          <div class="row-right">›</div>
+        </div>
+      </div>
+
+      <div class="section-header">Акаунт Telegram</div>
+      <div class="ios-group">
+        <div class="ios-row" onclick="refreshDialogs()">
+          <div class="row-left"><div class="row-icon" style="background:var(--green)">🔄</div><div class="row-title">Оновити чати і контакти</div></div>
+          <div class="row-right">›</div>
+        </div>
+        <div class="ios-row" onclick="toggleNotificationsSetting()">
+          <div class="row-left"><div class="row-icon" style="background:#ff453a">🔔</div><div><div class="row-title">Сповіщення і звуки</div></div></div>
+          <div class="row-right" id="notifBadgeState">Увімк</div>
+        </div>
+        <div class="ios-row" onclick="toggleTheme()">
+          <div class="row-left"><div class="row-icon" style="background:#5e5ce6">🌙</div><div class="row-title">Світла / Темна тема</div></div>
+          <div class="row-right">›</div>
+        </div>
+        <div class="ios-row" onclick="logoutAccount()">
+          <div class="row-left"><div class="row-icon" style="background:#ff453a">🚪</div><div class="row-title" style="color:var(--red);">Вийти з акаунту Telegram</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FRUITGRAM SCREEN -->
+    <div class="screen" id="screen-fruitgram">
+      <div id="hideMyselfSection">
+        <div class="ghost-hero">
+          <div class="emoji-stage" onclick="toggleHideMyself()">
+            <span class="sparkle s1">✨</span><span class="sparkle s2">⭐</span>
+            <span class="star-emoji" id="heroEmoji">🤩</span>
+            <span class="sparkle s3">💫</span><span class="sparkle s4">✨</span>
+          </div>
+          <div style="font-size:20px; font-weight:700;">Спрятать себя</div>
+          <div style="font-size:13px; color:var(--text-secondary); margin-top:4px;">Не відмічає вхідні повідомлення прочитаними в Telegram</div>
+          <div class="ghost-status-badge" id="ghostStatusBadge">Вимкнено</div>
+        </div>
+
+        <div class="ios-group">
+          <div class="ios-row">
+            <div class="row-left"><div class="row-icon" style="background:linear-gradient(135deg,#ff375f,#bf5af2)">🤩</div><div><div class="row-title">Спрятать себя (Ghost Mode)</div><div class="row-desc">Увімкнути режим невидимки</div></div></div>
+            <label class="switch"><input type="checkbox" id="toggleHideSelf" onchange="syncGhostMode(this.checked)" /><span class="slider"></span></label>
+          </div>
+          <div class="ios-row">
+            <div class="row-left"><div class="row-icon" style="background:#0a84ff">👁️</div><div class="row-title">Не читати повідомлення</div></div>
+            <label class="switch"><input type="checkbox" class="ghost-sub" data-key="noRead" onchange="saveState()" /><span class="slider"></span></label>
+          </div>
+          <div class="ios-row">
+            <div class="row-left"><div class="row-icon" style="background:#30d158">🟢</div><div class="row-title">Приховати статус «у мережі»</div></div>
+            <label class="switch"><input type="checkbox" class="ghost-sub" data-key="hideOnline" onchange="saveState()" /><span class="slider"></span></label>
+          </div>
+          <div class="ios-row">
+            <div class="row-left"><div class="row-icon" style="background:#ff9f0a">✍️</div><div class="row-title">Не надсилати «друкує...»</div></div>
+            <label class="switch"><input type="checkbox" class="ghost-sub" data-key="hideTyping" onchange="saveState()" /><span class="slider"></span></label>
+          </div>
+        </div>
+      </div>
+      <div id="legacyClientContainer" style="display:none; margin-top:20px;"></div>
+    </div>
+
+    <!-- CLIENT SETTINGS SCREEN -->
+    <div class="screen" id="screen-client">
+      <div id="clientSectionsWrapper">
+        <div class="section-header" style="margin-top:4px;">Client</div>
+        <div class="ios-group">
+          <div class="ios-row">
+            <div class="row-left"><div class="row-icon" style="background:linear-gradient(135deg,#ff375f,#bf5af2)">🏅</div><div class="row-title">Supporter badge</div></div>
+            <label class="switch"><input type="checkbox" id="optSupporter" onchange="updateClientSettings()" /><span class="slider"></span></label>
+          </div>
+          <div class="ios-row">
+            <div class="row-left"><div class="row-icon" style="background:#5e5ce6">⭐</div><div><div class="row-title">Local Premium</div><div class="row-desc">Premium emoji and statuses on this device only</div></div></div>
+            <label class="switch"><input type="checkbox" id="optLocalPremium" onchange="updateClientSettings()" /><span class="slider"></span></label>
+          </div>
+          <div class="ios-row" onclick="openBalanceModal('stars')">
+            <div class="row-left"><div class="row-icon" style="background:#ff9f0a">🌟</div><div class="row-title">Fake Stars balance</div></div>
+            <div class="row-right"><span id="valStars">—</span><span>›</span></div>
+          </div>
+          <div class="ios-row" onclick="openBalanceModal('ton')">
+            <div class="row-left"><div class="row-icon" style="background:#0098ea">💎</div><div class="row-title">Fake TON balance</div></div>
+            <div class="row-right"><span id="valTon">—</span><span>›</span></div>
+          </div>
+          <div class="ios-row" onclick="openEffectsModal()">
+            <div class="row-left"><div class="row-icon" style="background:#ff375f">✨</div><div class="row-title">Effects</div></div>
+            <div class="row-right"><span id="valEffects">Default</span><span>›</span></div>
+          </div>
+          <div class="ios-row" onclick="openPluginsModal()">
+            <div class="row-left"><div class="row-icon" style="background:#30d158">🧩</div><div class="row-title">Plugins</div></div>
+            <div class="row-right"><span id="valPlugins">—</span><span>›</span></div>
+          </div>
+        </div>
+
+        <div class="section-header">Profile Extras</div>
+        <div class="ios-group">
+          <div class="ios-row" onclick="openDesignerModal()">
+            <div class="row-left"><div class="row-icon" style="background:linear-gradient(135deg,#0a84ff,#bf5af2)">🎨</div><div class="row-title">Profile designer</div></div>
+            <div class="row-right">›</div>
+          </div>
+        </div>
+
+        <div class="section-header">Appearance</div>
+        <div class="ios-group">
+          <div class="ios-row">
+            <div class="row-left"><div class="row-icon" style="background:#64d2ff">🫧</div><div><div class="row-title">Disable Liquid Glass</div><div class="row-desc">Brings back the classic Telegram interface from iOS 18: full-width bars, the classic tab bar, input panel, menus and settings lists.</div></div></div>
+            <label class="switch"><input type="checkbox" id="optDisableGlass" onchange="promptRestart('disableGlass', this.checked)" /><span class="slider"></span></label>
+          </div>
+        </div>
+        <div class="section-footer">Applies after restart.</div>
+
+        <div class="ios-group" style="margin-top:12px;">
+          <div class="ios-row">
+            <div class="row-left"><div class="row-icon" style="background:#ff9f0a">🍑</div><div><div class="row-title">Legacy FruitGram UI</div><div class="row-desc">All AyuGram settings on one screen, as before the tabs.</div></div></div>
+            <label class="switch"><input type="checkbox" id="optLegacyUI" onchange="promptRestart('legacyUI', this.checked)" /><span class="slider"></span></label>
+          </div>
+        </div>
+        <div class="section-footer" style="margin-bottom:18px;">Applies after restart.</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Main Bottom Tabs -->
+  <div class="bottom-bar" id="mainBottomBar">
+    <button class="tab-item" id="tab-contacts" onclick="switchTab('contacts')">
+      <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+      <span>Контакти</span>
+    </button>
+    <button class="tab-item active" id="tab-chats" onclick="switchTab('chats')">
+      <span class="tab-badge" id="chatsTabBadge">0</span>
+      <svg viewBox="0 0 24 24"><path d="M12 3C6.48 3 2 6.58 2 11c0 2.4 1.32 4.55 3.41 6.02-.14.95-.61 2.22-1.36 3.19-.19.24-.01.59.29.55 1.56-.21 3.17-.86 4.19-1.45 1.09.32 2.25.49 3.47.49 5.52 0 10-3.58 10-8s-4.48-8-10-8z"/></svg>
+      <span>Чати</span>
+    </button>
+    <button class="tab-item" id="tab-settings" onclick="switchTab('settings')">
+      <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87a.49.49 0 0 0 .12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.49.49 0 0 0-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+      <span>Налаштування</span>
+    </button>
+  </div>
+
+  <!-- FruitGram Bottom Button "Client" -->
+  <div class="fruitgram-bottom-bar" id="fruitgramBottomBar">
+    <button class="fg-bottom-btn" id="btnHideTab" onclick="openFruitGram()"><span>🤩</span> Спрятать себя</button>
+    <button class="fg-bottom-btn primary" id="btnClientTab" onclick="openClient()"><span>⚙️</span> Client</button>
+  </div>
+
+  <!-- Chat Composer -->
+  <div class="chat-composer-wrap" id="chatComposer">
+    <div class="reply-preview-bar" id="replyPreview">
+      <div>↩️ <span id="replyPreviewText">Відповідь...</span></div>
+      <span onclick="cancelReply()">✕</span>
+    </div>
+    <div class="emoji-drawer" id="emojiDrawer"></div>
+    <div class="chat-input-bar">
+      <button class="icon-btn" onclick="toggleEmojiDrawer()">😊</button>
+      <button class="icon-btn" onclick="document.getElementById('photoMsgInput').click()">📎</button>
+      <input type="file" id="photoMsgInput" accept="image/*" style="display:none" onchange="sendRealPhoto(this)" />
+      <input type="text" id="msgInput" placeholder="Повідомлення..." onkeydown="if(event.key==='Enter') sendRealMessage()" />
+      <button class="send-btn" onclick="sendRealMessage()">↑</button>
+    </div>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal-box">
+      <div class="modal-title" id="modalTitle"></div>
+      <div class="modal-sub" id="modalSub"></div>
+      <div id="modalBody"></div>
+      <div class="modal-actions" id="modalActions"></div>
+    </div>
+  </div>
+
+  <!-- Restart Banner -->
+  <div class="restart-banner" id="restartBanner">
+    <span style="font-size:13.5px;">Застосується після перезапуску</span>
+    <button class="modal-btn save" onclick="restartApp()">Restart</button>
+  </div>
+
+</div>
+
+<script src="tg-bundle.js"></script>
+<script>
+  // >>> ПО ЖЕЛАНИЮ: ВСТАВЬ СЮДА СВОИ api_id И api_hash С my.telegram.org <<<
+  const TG_API_ID = 0;
+  const TG_API_HASH = "";
+
+  const EMOJIS = ['🤩','🍑','❤️','🔥','😂','👍','🥳','💎','⭐','😎','🚀','🎉','👀','💯','🙏','😭','🥰','🤯','👏','✨','🎶'];
+  let state = JSON.parse(localStorage.getItem('fruitgram_mtproto_v1') || 'null') || {
+    apiId: TG_API_ID, apiHash: TG_API_HASH,
+    theme: 'light', notifications: true,
+    hideSelf: false, noRead: true, hideOnline: true, hideTyping: true,
+    supporter: false, localPremium: false, stars: '', ton: '',
+    effect: 'Default', plugins: ['Anti-Delete Messages', 'Ghost Enhancer'],
+    profileColor: 'default', disableGlass: false, legacyUI: false
+  };
+
+  let tgClient = null, dialogsList = [], contactsList = [], currentDialog = null, currentMessages = [];
+  let currentScreen = 'chats', currentFolder = 'all', historyStack = [], replyTarget = null, pendingChanges = {};
+  let resolvePhone = null, resolveCode = null, resolvePass = null, lastNotifDialogId = null;
+
+  function saveState() {
+    document.querySelectorAll('.ghost-sub').forEach(el => { state[el.dataset.key] = el.checked; });
+    localStorage.setItem('fruitgram_mtproto_v1', JSON.stringify(state));
+  }
+
+  function getApiCreds() {
+    const id = Number(state.apiId || TG_API_ID);
+    const hash = String(state.apiHash || TG_API_HASH || '').trim();
+    return (id > 0 && hash.length >= 16) ? { id, hash } : null;
+  }
+
+  function startTelegramLoginFlow() {
+    if (!window.TeleProto) {
+      alert('Соберите приложение через GitHub Actions (не найден tg-bundle.js)'); return;
+    }
+    if (!getApiCreds()) goAuth('api');
+    else goAuth('phone');
+  }
+
+  function saveApiKeysAndNext() {
+    const id = Number(document.getElementById('apiIdInput').value.trim());
+    const hash = document.getElementById('apiHashInput').value.trim();
+    if (!id || hash.length < 16) { alert('Введите корректные api_id и api_hash с my.telegram.org'); return; }
+    state.apiId = id; state.apiHash = hash; saveState();
+    goAuth('phone');
+  }
+
+  function goAuth(step) {
+    document.querySelectorAll('.auth-screen').forEach(s => s.classList.remove('active'));
+    if (step) document.getElementById(`auth-${step}`).classList.add('active');
+  }
+
+  // ===== REAL TELEGRAM LOGIN (MTProto via teleproto) =====
+  async function connectAndStartAuth(phoneNum) {
+    const creds = getApiCreds();
+    if (!creds) { goAuth('api'); return; }
+
+    tgClient = new window.TeleProto.TelegramClient(
+      new window.TeleProto.StoreSession('fruitgram_tg_session'),
+      creds.id,
+      creds.hash,
+      { connectionRetries: 5 }
+    );
+
+    try {
+      await tgClient.start({
+        phoneNumber: async () => phoneNum || await new Promise(res => { resolvePhone = res; goAuth('phone'); }),
+        phoneCode: async (isCodeViaApp) => {
+          document.getElementById('codeSubText').textContent = `Ми надіслали код до Telegram для ${phoneNum} на іншому вашому пристрої.`;
+          document.querySelectorAll('.code-box').forEach(b => b.value = '');
+          document.getElementById('codeErr').textContent = '';
+          goAuth('code');
+          setTimeout(() => document.querySelectorAll('.code-box')[0].focus(), 200);
+          return await new Promise(res => { resolveCode = res; });
+        },
+        password: async (hint) => {
+          document.getElementById('passErr').textContent = hint ? `Підказка: ${hint}` : '';
+          document.getElementById('regPassInput').value = '';
+          goAuth('password');
+          return await new Promise(res => { resolvePass = res; });
+        },
+        onError: (err) => {
+          const msg = (err && err.errorMessage) || (err && err.message) || String(err);
+          document.getElementById('phoneErr').textContent = msg;
+          document.getElementById('codeErr').textContent = msg;
+          document.getElementById('passErr').textContent = msg;
+          if (msg.includes('PHONE_CODE')) {
+            document.querySelectorAll('.code-box').forEach(b => b.value = '');
+            document.querySelectorAll('.code-box')[0].focus();
+          }
+        }
+      });
+
+      goAuth(null);
+      await onTelegramAuthorized();
+    } catch (e) {
+      document.getElementById('phoneErr').textContent = e.message || String(e);
+      document.getElementById('btnSendPhone').disabled = false;
+    }
+  }
+
+  function submitRealPhone() {
+    const code = document.getElementById('regCountry').value;
+    const num = document.getElementById('regPhone').value.replace(/\s+/g, '');
+    if (num.length < 6) { document.getElementById('phoneErr').textContent = 'Введіть коректний номер'; return; }
+    document.getElementById('phoneErr').textContent = 'Підключення до Telegram...';
+    const fullPhone = code + num;
+    if (resolvePhone) { const r = resolvePhone; resolvePhone = null; r(fullPhone); }
+    else connectAndStartAuth(fullPhone);
+  }
+
+  function handleCodeKey(e, idx) {
+    const boxes = document.querySelectorAll('.code-box');
+    if (e.key === 'Backspace' && !boxes[idx].value && idx > 0) boxes[idx - 1].focus();
+  }
+
+  function handleCodeInput(el, idx) {
+    const boxes = document.querySelectorAll('.code-box');
+    el.value = el.value.replace(/\D/g, '').slice(0, 1);
+    if (el.value && idx < 4) boxes[idx + 1].focus();
+    const fullCode = Array.from(boxes).map(b => b.value).join('');
+    if (fullCode.length === 5 && resolveCode) {
+      const r = resolveCode; resolveCode = null; r(fullCode);
+    }
+  }
+
+  function submitRealPassword() {
+    const p = document.getElementById('regPassInput').value;
+    if (!p) { document.getElementById('passErr').textContent = 'Введіть пароль'; return; }
+    if (resolvePass) { const r = resolvePass; resolvePass = null; r(p); }
+  }
+
+  async function onTelegramAuthorized() {
+    const me = await tgClient.getMe();
+    const fullName = `${me.firstName || ''} ${me.lastName || ''}`.trim() || 'Telegram User';
+    document.getElementById('profileNameText').textContent = fullName;
+    document.getElementById('profileSubText').textContent = `+${me.phone || ''} • ${me.username ? '@' + me.username : ''}`;
+    document.getElementById('profileAvatar').textContent = fullName[0].toUpperCase();
+
+    await refreshDialogs();
+    await loadRealContacts();
+
+    // Real-time incoming Telegram messages
+    tgClient.addEventHandler(async (event) => {
+      const msg = event.message;
+      if (!msg) return;
+      const cid = String(msg.chatId || (msg.peerId && (msg.peerId.userId || msg.peerId.chatId || msg.peerId.channelId)) || '');
+      if (currentDialog && String(currentDialog.id) === cid && currentScreen === 'chat-detail') {
+        await openRealDialog(currentDialog);
+      } else {
+        pushNotification('Нове повідомлення в Telegram', msg.message || '📎 Медіа', '🍑', cid);
+        await refreshDialogs();
+      }
+    }, new window.TeleProto.NewMessage({}));
+  }
+
+  async function refreshDialogs() {
+    if (!tgClient) return;
+    dialogsList = await tgClient.getDialogs({ limit: 45 });
+    renderDialogs();
+  }
+
+  async function loadRealContacts() {
+    if (!tgClient) return;
+    try {
+      const res = await tgClient.invoke(new window.TeleProto.Api.contacts.GetContacts({ hash: BigInt(0) }));
+      contactsList = (res && res.users) || [];
+      renderContacts();
+    } catch {}
+  }
+
+  function setFolder(f, btn) { currentFolder = f; document.querySelectorAll('.folder-chip').forEach(c => c.classList.remove('active')); btn.classList.add('active'); renderDialogs(); }
+
+  function renderDialogs() {
+    const q = (document.getElementById('chatSearch').value || '').toLowerCase();
+    let totalUnread = 0;
+    dialogsList.forEach(d => totalUnread += (d.unreadCount || 0));
+    const badge = document.getElementById('chatsTabBadge');
+    badge.textContent = totalUnread; badge.style.display = totalUnread ? 'block' : 'none';
+
+    const list = dialogsList.filter(d => {
+      if (currentFolder === 'unread' && !d.unreadCount) return false;
+      if (currentFolder === 'personal' && !d.isUser) return false;
+      if (currentFolder === 'groups' && !d.isGroup) return false;
+      if (currentFolder === 'channels' && !d.isChannel) return false;
+      return (d.title || d.name || '').toLowerCase().includes(q);
+    });
+
+    const colors = ['#0a84ff','#ff375f','#30d158','#bf5af2','#ff9f0a'];
+    document.getElementById('chatList').innerHTML = list.map((d, i) => {
+      const title = d.title || d.name || 'Чат';
+      const last = d.message ? (d.message.message || (d.message.media ? '📎 Медіа' : '')) : '';
+      const time = d.message && d.message.date ? formatUnix(d.message.date) : '';
+      const col = colors[i % colors.length];
+      return `<div class="chat-row" onclick="openDialogById('${String(d.id)}')">
+        <div class="avatar" style="background:${col}">${esc(title[0] || '💬')}</div>
+        <div class="chat-info">
+          <div class="chat-top"><div class="chat-name">${esc(title)} ${state.localPremium ? '⭐' : ''}</div><div class="chat-time">${time}</div></div>
+          <div class="chat-bottom"><div class="chat-msg">${esc(last)}</div>${d.unreadCount ? `<span class="unread-badge">${d.unreadCount}</span>` : ''}</div>
+        </div>
+      </div>`;
+    }).join('') || `<div style="padding:20px; text-align:center; color:var(--text-secondary);">Завантаження чатів...</div>`;
+  }
+
+  function renderContacts() {
+    const q = (document.getElementById('contactSearch').value || '').toLowerCase();
+    const list = contactsList.filter(u => (`${u.firstName || ''} ${u.lastName || ''} ${u.username || ''} ${u.phone || ''}`).toLowerCase().includes(q));
+    document.getElementById('contactsCountHeader').textContent = `Контакти Telegram (${list.length})`;
+    document.getElementById('contactsList').innerHTML = list.map(u => {
+      const name = `${u.firstName || ''} ${u.lastName || ''}`.trim() || 'User';
+      return `<div class="chat-row" onclick="openUserChat('${String(u.id)}')">
+        <div class="avatar" style="background:#0a84ff">${esc(name[0] || 'U')}</div>
+        <div class="chat-info">
+          <div class="chat-top"><div class="chat-name">${esc(name)}</div><div class="chat-time">${u.username ? '@' + esc(u.username) : ''}</div></div>
+          <div class="chat-msg">${u.phone ? '+' + esc(u.phone) : ''}</div>
+        </div>
+      </div>`;
+    }).join('') || `<div style="padding:18px; text-align:center; color:var(--text-secondary);">Немає контактів</div>`;
+  }
+
+  function openDialogById(idStr) {
+    const d = dialogsList.find(x => String(x.id) === idStr);
+    if (d) openRealDialog(d);
+  }
+
+  async function openUserChat(uidStr) {
+    const existing = dialogsList.find(x => String(x.id) === uidStr);
+    if (existing) { openRealDialog(existing); return; }
+    const u = contactsList.find(x => String(x.id) === uidStr);
+    if (u) openRealDialog({ id: u.id, title: `${u.firstName || ''} ${u.lastName || ''}`.trim(), entity: u, isUser: true });
+  }
+
+  async function openRealDialog(dialog) {
+    currentDialog = dialog;
+    document.getElementById('topTitle').textContent = dialog.title || dialog.name || 'Чат';
+    const sub = document.getElementById('topSub'); sub.style.display = 'block';
+    sub.textContent = (state.hideSelf && state.noRead) ? 'режим призрака 🤩 (не читає)' : (dialog.isChannel ? 'канал' : (dialog.isGroup ? 'група' : 'Telegram'));
+    showScreen('chat-detail');
+
+    const msgs = await tgClient.getMessages(dialog.entity, { limit: 35 });
+    currentMessages = msgs.reverse();
+    renderMessages();
+
+    // REAL Ghost Mode: only mark as read if "Не читать сообщения" is OFF!
+    if (!(state.hideSelf && state.noRead) && dialog.unreadCount > 0) {
+      try { await tgClient.markAsRead(dialog.entity); dialog.unreadCount = 0; renderDialogs(); } catch {}
+    }
+  }
+
+  function renderMessages() {
+    document.getElementById('chatMessages').innerHTML = currentMessages.map(m => {
+      const sender = (!m.out && currentDialog && !currentDialog.isUser && m.sender) ? `<div class="msg-sender">${esc(m.sender.firstName || m.sender.title || '')}</div>` : '';
+      const mediaTag = m.media ? `<div style="font-size:12px; opacity:0.8; margin-bottom:2px;">📎 Медіавкладення</div>` : '';
+      return `<div class="msg-bubble ${m.out ? 'msg-out' : 'msg-in'}" onclick="openMsgMenu(${m.id})">
+        ${sender}${mediaTag}
+        <div>${esc(m.message || '')}</div>
+        <div class="msg-meta">${formatUnix(m.date)} ${m.out ? '✓' : ''}</div>
+      </div>`;
+    }).join('');
+    const sc = document.getElementById('screen-chat-detail'); sc.scrollTop = sc.scrollHeight;
+  }
+
+  async function sendRealMessage() {
+    if (!tgClient || !currentDialog) return;
+    const inp = document.getElementById('msgInput');
+    const text = inp.value.trim();
+    if (!text) return;
+    inp.value = '';
+    const sent = await tgClient.sendMessage(currentDialog.entity, { message: text, replyTo: replyTarget ? replyTarget.id : undefined });
+    cancelReply();
+    currentMessages.push(sent);
+    renderMessages();
+    triggerChatEffect();
+  }
+
+  async function sendRealPhoto(input) {
+    const file = input.files[0]; if (!file || !tgClient || !currentDialog) return;
+    const sent = await tgClient.sendFile(currentDialog.entity, { file });
+    currentMessages.push(sent);
+    renderMessages();
+  }
+
+  function openMsgMenu(mid) {
+    const m = currentMessages.find(x => x.id === mid); if (!m) return;
+    openModal('Повідомлення', 'Дії у Telegram',
+      `<button class="secondary-btn" onclick="replyTarget={id:${m.id},text:'${esc(m.message||'Медіа').replace(/'/g,"")}'}; document.getElementById('replyPreviewText').textContent=replyTarget.text; document.getElementById('replyPreview').classList.add('show'); closeModal();">↩️ Відповісти</button>
+       ${m.out ? `<button class="secondary-btn" onclick="editRealMsg(${m.id})">✏️ Редагувати</button>` : ''}
+       <button class="secondary-btn" style="color:var(--red);" onclick="deleteRealMsg(${m.id})">🗑 Видалити у всіх</button>`,
+      `<button class="modal-btn cancel" onclick="closeModal()">Закрити</button>`);
+  }
+  async function editRealMsg(mid) {
+    const m = currentMessages.find(x => x.id === mid);
+    const t = prompt('Новий текст:', m.message || '');
+    if (t && t.trim()) { await tgClient.editMessage(currentDialog.entity, { message: mid, text: t.trim() }); m.message = t.trim(); renderMessages(); }
+    closeModal();
+  }
+  async function deleteRealMsg(mid) {
+    await tgClient.deleteMessages(currentDialog.entity, [mid], { revoke: true });
+    currentMessages = currentMessages.filter(x => x.id !== mid);
+    renderMessages(); closeModal();
+  }
+  function cancelReply() { replyTarget = null; document.getElementById('replyPreview').classList.remove('show'); }
+
+  function toggleEmojiDrawer() {
+    const d = document.getElementById('emojiDrawer');
+    if (!d.innerHTML) d.innerHTML = EMOJIS.map(e => `<div class="emoji-item" onclick="document.getElementById('msgInput').value+='${e}'">${e}</div>`).join('');
+    d.classList.toggle('show');
+  }
+  function triggerChatEffect() {
+    if (!state.effect || state.effect === 'Default') return;
+    const sym = state.effect.split(' ').pop(), shell = document.getElementById('appShell');
+    for (let i = 0; i < 8; i++) {
+      const p = document.createElement('div'); p.className = 'fx-particle'; p.textContent = sym;
+      p.style.left = (20 + Math.random() * 60) + '%'; p.style.bottom = '70px'; p.style.setProperty('--dx', (Math.random() * 120 - 60) + 'px');
+      shell.appendChild(p); setTimeout(() => p.remove(), 1300);
+    }
+  }
+
+  function pushNotification(title, text, icon = '🍑', dialogId = null) {
+    if (!state.notifications) return;
+    lastNotifDialogId = dialogId;
+    document.getElementById('notifTitle').textContent = title;
+    document.getElementById('notifText').textContent = text;
+    document.getElementById('notifIcon').textContent = icon;
+    const b = document.getElementById('inappNotif'); b.classList.add('show');
+    setTimeout(() => b.classList.remove('show'), 3800);
+  }
+  function handleNotifClick() { document.getElementById('inappNotif').classList.remove('show'); if (lastNotifDialogId) openDialogById(lastNotifDialogId); }
+  function toggleNotificationsSetting() { state.notifications = !state.notifications; saveState(); applySettingsUI(); }
+
+  function showScreen(name, push = true) {
+    if (push && currentScreen !== name) historyStack.push(currentScreen);
+    currentScreen = name;
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(`screen-${name}`).classList.add('active');
+    const isRoot = ['contacts','chats','settings'].includes(name);
+    document.getElementById('mainBottomBar').style.display = isRoot ? 'flex' : 'none';
+    document.getElementById('fruitgramBottomBar').style.display = ((name === 'fruitgram' || name === 'client') && !state.legacyUI) ? 'flex' : 'none';
+    document.getElementById('chatComposer').style.display = (name === 'chat-detail') ? 'flex' : 'none';
+    document.getElementById('backBtn').style.display = isRoot ? 'none' : 'flex';
+    document.getElementById('topEdit').style.display = isRoot ? 'inline' : 'none';
+    if (name !== 'chat-detail') document.getElementById('topSub').style.display = 'none';
+    const titles = { contacts:'Контакти', chats:'FruitGram', settings:'Налаштування', fruitgram:'FruitGram', client:'Client' };
+    if (titles[name]) document.getElementById('topTitle').textContent = titles[name];
+    if (name === 'fruitgram') { document.getElementById('btnHideTab').classList.add('primary'); document.getElementById('btnClientTab').classList.remove('primary'); }
+    else if (name === 'client') { document.getElementById('btnClientTab').classList.add('primary'); document.getElementById('btnHideTab').classList.remove('primary'); }
+  }
+  function switchTab(tab) { historyStack = []; document.querySelectorAll('.tab-item').forEach(t => t.classList.remove('active')); document.getElementById(`tab-${tab}`).classList.add('active'); showScreen(tab, false); }
+  function openFruitGram() { showScreen('fruitgram'); }
+  function openClient() { showScreen('client'); }
+  function goBack() { const prev = historyStack.pop() || 'chats'; if (['contacts','chats','settings'].includes(prev)) switchTab(prev); else showScreen(prev, false); }
+
+  function toggleHideMyself() { const cb = document.getElementById('toggleHideSelf'); cb.checked = !cb.checked; syncGhostMode(cb.checked); }
+  function syncGhostMode(on, skip = false) {
+    state.hideSelf = on; document.getElementById('heroEmoji').classList.toggle('hyper', on);
+    const b = document.getElementById('ghostStatusBadge'); b.classList.toggle('on', on); b.textContent = on ? 'Ви сховані 🤩 Невидимість активна' : 'Вимкнено';
+    if (!skip) saveState();
+  }
+  function updateClientSettings() { state.supporter = document.getElementById('optSupporter').checked; state.localPremium = document.getElementById('optLocalPremium').checked; saveState(); applySettingsUI(); renderDialogs(); }
+  function promptRestart(key, val) { pendingChanges[key] = val; document.getElementById('restartBanner').classList.add('show'); }
+  function restartApp() { Object.assign(state, pendingChanges); pendingChanges = {}; saveState(); document.getElementById('restartBanner').classList.remove('show'); applySettingsUI(); if (state.legacyUI && currentScreen === 'client') showScreen('fruitgram', false); else showScreen(currentScreen, false); }
+  function toggleTheme() { state.theme = state.theme === 'dark' ? 'light' : 'dark'; saveState(); applySettingsUI(); }
+
+  function applySettingsUI() {
+    document.body.classList.toggle('light-theme', state.theme === 'light');
+    document.querySelectorAll('.theme-toggle-btn').forEach(b => b.textContent = state.theme === 'light' ? '🌙' : '☀️');
+    document.getElementById('appShell').classList.toggle('classic-ui', !!state.disableGlass);
+    document.getElementById('notifBadgeState').textContent = state.notifications ? 'Увімк' : 'Вимк';
+    document.getElementById('toggleHideSelf').checked = !!state.hideSelf; syncGhostMode(!!state.hideSelf, true);
+    document.querySelectorAll('.ghost-sub').forEach(el => { el.checked = !!state[el.dataset.key]; });
+    document.getElementById('optSupporter').checked = !!state.supporter;
+    document.getElementById('optLocalPremium').checked = !!state.localPremium;
+    document.getElementById('optDisableGlass').checked = !!state.disableGlass;
+    document.getElementById('optLegacyUI').checked = !!state.legacyUI;
+    document.getElementById('valStars').textContent = state.stars ? `⭐ ${state.stars}` : '—';
+    document.getElementById('valTon').textContent = state.ton ? `💎 ${state.ton}` : '—';
+    document.getElementById('valEffects').textContent = state.effect || 'Default';
+    document.getElementById('valPlugins').textContent = state.plugins.length ? `${state.plugins.length} active` : '—';
+    document.getElementById('supporterPill').style.display = state.supporter ? 'inline-block' : 'none';
+    document.getElementById('localPremBadge').style.display = state.localPremium ? 'inline' : 'none';
+    document.getElementById('profileBalances').innerHTML = (state.stars ? `<div class="balance-pill">⭐ ${state.stars} Stars</div>` : '') + (state.ton ? `<div class="balance-pill">💎 ${state.ton} TON</div>` : '');
+    const pColors = { default:'', pink:'linear-gradient(135deg,rgba(255,55,95,.28),rgba(191,90,242,.2))', blue:'linear-gradient(135deg,rgba(10,132,255,.28),rgba(90,200,250,.2))', gold:'linear-gradient(135deg,rgba(255,159,10,.3),rgba(255,214,10,.18))' };
+    document.getElementById('profileCard').style.background = pColors[state.profileColor] || '';
+    const leg = document.getElementById('legacyClientContainer'), cs = document.getElementById('screen-client'), wr = document.getElementById('clientSectionsWrapper');
+    if (state.legacyUI) { leg.style.display = 'block'; leg.appendChild(wr); } else { leg.style.display = 'none'; cs.appendChild(wr); }
+  }
+
+  function logoutAccount() {
+    if (!confirm('Вийти з Telegram?')) return;
+    localStorage.clear(); location.reload();
+  }
+
+  function openBalanceModal(type) {
+    openModal(type==='stars'?'Fake Stars balance':'Fake TON balance', 'Локальний баланс',
+      `<input class="modal-input" id="balIn" type="number" placeholder="Сума" value="${type==='stars'?state.stars:state.ton}" />`,
+      `<button class="modal-btn cancel" onclick="closeModal()">Скасувати</button><button class="modal-btn save" onclick="if('${type}'==='stars') state.stars=document.getElementById('balIn').value; else state.ton=document.getElementById('balIn').value; saveState(); applySettingsUI(); closeModal();">Зберегти</button>`);
+  }
+  function openEffectsModal() {
+    const fx = ['Default','Fireworks 🎆','Hearts 💖','Fruit Splash 🍑','Confetti 🎉'];
+    openModal('Effects', 'Ефект при надсиланні', fx.map(e => `<span class="option-chip ${state.effect===e?'selected':''}" onclick="state.effect='${e}';saveState();applySettingsUI();openEffectsModal()">${e}</span>`).join(''),
+      `<button class="modal-btn save" onclick="closeModal()">Готово</button>`);
+  }
+  function openPluginsModal() {
+    const pls = ['Anti-Delete Messages','Ghost Enhancer','Auto-Translator','Voice Boost'];
+    openModal('Plugins', 'Локальні плагіни', pls.map(p => {
+      const on = state.plugins.includes(p);
+      return `<div class="ios-row" style="padding:10px 4px;" onclick="togglePlugin('${p}')"><span>${p}</span><span style="color:${on?'var(--green)':'var(--text-secondary)'}; font-weight:600;">${on?'ON':'OFF'}</span></div>`;
+    }).join(''), `<button class="modal-btn save" onclick="closeModal()">Готово</button>`);
+  }
+  function togglePlugin(p) { state.plugins = state.plugins.includes(p) ? state.plugins.filter(x=>x!==p) : [...state.plugins, p]; saveState(); applySettingsUI(); openPluginsModal(); }
+  function openDesignerModal() {
+    const cols = [{id:'default',l:'Стандарт'},{id:'pink',l:'🍑 Berry'},{id:'blue',l:'💎 Ocean'},{id:'gold',l:'⭐ Gold'}];
+    openModal('Profile designer', 'Оформлення профілю', cols.map(c => `<span class="option-chip ${state.profileColor===c.id?'selected':''}" onclick="state.profileColor='${c.id}';saveState();applySettingsUI();openDesignerModal()">${c.l}</span>`).join(''),
+      `<button class="modal-btn save" onclick="closeModal()">Готово</button>`);
+  }
+  function openModal(t, s, b, a) { document.getElementById('modalTitle').textContent = t; document.getElementById('modalSub').textContent = s; document.getElementById('modalBody').innerHTML = b; document.getElementById('modalActions').innerHTML = a; document.getElementById('modalBackdrop').classList.add('open'); }
+  function closeModal() { document.getElementById('modalBackdrop').classList.remove('open'); }
+  function formatUnix(ts) { const d = new Date(ts * 1000); return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; }
+  function esc(t) { const d = document.createElement('div'); d.textContent = t || ''; return d.innerHTML; }
+
+  // INIT: check if already logged into Telegram session
+  applySettingsUI();
+  (async function init() {
+    const hasSession = Object.keys(localStorage).some(k => k.includes('fruitgram_tg_session'));
+    if (hasSession && getApiCreds() && window.TeleProto) {
       try {
-        const canvas = document.getElementById("game-canvas");
-        const ctx = canvas.getContext("2d");
-
-        const cashEl = document.getElementById("hud-cash");
-        const speedEl = document.getElementById("hud-speed");
-        const starsEl = document.getElementById("hud-stars");
-        const explosionsEl = document.getElementById("hud-explosions");
-        const statusEl = document.getElementById("hud-status");
-        const targetEl = document.getElementById("hud-target");
-        const sirenOverlay = document.getElementById("siren-overlay");
-        const arrestBanner = document.getElementById("arrest-banner");
-        const arrestBar = document.getElementById("arrest-bar");
-        const nitroBar = document.getElementById("nitro-bar");
-        const hudMpBtn = document.getElementById("hud-mp-btn");
-
-        const startModal = document.getElementById("start-modal");
-        const mpModal = document.getElementById("mp-modal");
-        const settingsModal = document.getElementById("settings-modal");
-        const gameoverModal = document.getElementById("gameover-modal");
-
-        const hudMuteBtn = document.getElementById("hud-mute-btn");
-        const menuMuteBtn = document.getElementById("menu-mute-btn");
-        const settingSoundToggle = document.getElementById("setting-sound-toggle");
-        const volumeSlider = document.getElementById("setting-volume-slider");
-        const volumeLabel = document.getElementById("setting-volume-label");
-        const steerSlider = document.getElementById("setting-steer-slider");
-        const steerLabel = document.getElementById("setting-steer-label");
-
-        const statCashEl = document.getElementById("stat-cash");
-        const statExplosionsEl = document.getElementById("stat-explosions");
-        const statTimeEl = document.getElementById("stat-time");
-        const statStarsEl = document.getElementById("stat-stars");
-
-        const ROAD_SPACING = 640;
-        const ROAD_WIDTH = 148;
-        const WORLD_BOUND = 12000;
-        const NEON_COLORS = ["#ff4fd8", "#56e1ff", "#b86bff", "#4dff91", "#ffd166"];
-
-        const settings = {
-          muted: false,
-          volume: 0.75,
-          steerFactor: 1.0
-        };
-
-        function hashCell(ix, iy) {
-          let n = Math.imul(ix, 374761393) + Math.imul(iy, 668265263);
-          n = (n ^ (n >>> 13)) >>> 0;
-          n = Math.imul(n, 1274126177) >>> 0;
-          return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
+        const creds = getApiCreds();
+        tgClient = new window.TeleProto.TelegramClient(new window.TeleProto.StoreSession('fruitgram_tg_session'), creds.id, creds.hash, { connectionRetries: 5 });
+        await tgClient.connect();
+        if (await tgClient.checkAuthorization()) {
+          await onTelegramAuthorized();
+          return;
         }
-
-        // ==========================================
-        // 1. SYNTHESIZED WEB AUDIO SOUND ENGINE
-        // ==========================================
-        const audio = {
-          ctx: null,
-          lastSiren: 0,
-          sirenPhase: 0,
-          lastEngine: 0,
-
-          init() {
-            try {
-              if (!this.ctx) {
-                const AudioCtx = window.AudioContext || window.webkitAudioContext;
-                if (AudioCtx) {
-                  this.ctx = new AudioCtx();
-                }
-              }
-              if (this.ctx && this.ctx.state === "suspended") {
-                this.ctx.resume().catch(() => {});
-              }
-            } catch (e) {}
-          },
-
-          playTone(freq, type, duration, baseVol, slideTo = null) {
-            if (settings.muted || settings.volume <= 0 || !this.ctx) return;
-            try {
-              const now = this.ctx.currentTime;
-              const osc = this.ctx.createOscillator();
-              const gain = this.ctx.createGain();
-              const vol = Math.max(0.001, baseVol * settings.volume);
-              osc.type = type;
-              osc.frequency.setValueAtTime(freq, now);
-              if (slideTo) {
-                osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + duration);
-              }
-              gain.gain.setValueAtTime(vol, now);
-              gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
-              osc.connect(gain);
-              gain.connect(this.ctx.destination);
-              osc.start(now);
-              osc.stop(now + duration);
-            } catch (e) {}
-          },
-
-          playCash() {
-            this.playTone(587.33, "sine", 0.12, 0.16);
-            setTimeout(() => this.playTone(880, "triangle", 0.22, 0.18), 75);
-          },
-
-          playCrash() {
-            this.playTone(140, "sawtooth", 0.22, 0.18, 42);
-          },
-
-          playExplosion() {
-            if (settings.muted || settings.volume <= 0 || !this.ctx) return;
-            this.playTone(125, "sawtooth", 0.5, 0.28, 22);
-            this.playTone(72, "square", 0.36, 0.16, 28);
-            try {
-              const now = this.ctx.currentTime;
-              const len = Math.floor(this.ctx.sampleRate * 0.48);
-              const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-              const data = buf.getChannelData(0);
-              for (let i = 0; i < len; i++) {
-                data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.35));
-              }
-              const src = this.ctx.createBufferSource();
-              src.buffer = buf;
-              const filter = this.ctx.createBiquadFilter();
-              filter.type = "lowpass";
-              filter.frequency.setValueAtTime(920, now);
-              filter.frequency.exponentialRampToValueAtTime(120, now + 0.48);
-              const g = this.ctx.createGain();
-              g.gain.setValueAtTime(Math.max(0.001, 0.26 * settings.volume), now);
-              g.gain.exponentialRampToValueAtTime(0.0008, now + 0.48);
-              src.connect(filter);
-              filter.connect(g);
-              g.connect(this.ctx.destination);
-              src.start(now);
-            } catch (e) {}
-          },
-
-          playNitro() {
-            this.playTone(220, "sawtooth", 0.16, 0.09, 460);
-          },
-
-          playBusted() {
-            this.playTone(310, "sawtooth", 0.24, 0.2, 175);
-            setTimeout(() => this.playTone(190, "sawtooth", 0.4, 0.22, 85), 210);
-          },
-
-          updateContinuous(speedMag, hasPursuit, nowMs) {
-            if (settings.muted || settings.volume <= 0 || !this.ctx) return;
-
-            if (nowMs - this.lastEngine > 110 && speedMag > 20) {
-              this.lastEngine = nowMs;
-              const pitch = 46 + Math.min(95, speedMag * 0.17);
-              this.playTone(pitch, "triangle", 0.11, 0.03);
-            }
-
-            if (hasPursuit && nowMs - this.lastSiren > 350) {
-              this.lastSiren = nowMs;
-              this.sirenPhase = 1 - this.sirenPhase;
-              this.playTone(this.sirenPhase === 0 ? 700 : 525, "triangle", 0.26, 0.048);
-            }
-          }
-        };
-
-        function syncSoundUI() {
-          hudMuteBtn.textContent = settings.muted ? "🔇" : "🔊";
-          menuMuteBtn.textContent = settings.muted ? "🔇 ЗВУК: ВЫКЛ" : "🔊 ЗВУК: ВКЛ";
-          settingSoundToggle.textContent = settings.muted ? "ВЫКЛ" : "ВКЛ";
-          settingSoundToggle.className = settings.muted
-            ? "px-3.5 py-2 rounded-xl font-black text-xs uppercase bg-white/15 text-white/80 active:scale-95 transition"
-            : "px-3.5 py-2 rounded-xl font-black text-xs uppercase bg-[#4dff91] text-[#070512] active:scale-95 transition";
-        }
-
-        function toggleMute() {
-          audio.init();
-          settings.muted = !settings.muted;
-          syncSoundUI();
-        }
-
-        // ==========================================
-        // 2. MULTIPLAYER (WEBRTC / PEERJS P2P)
-        // ==========================================
-        const peerConfig = {
-          config: {
-            iceServers: [
-              { urls: "stun:stun.l.google.com:19302" },
-              { urls: "stun:stun1.l.google.com:19302" },
-              { urls: "stun:global.stun.twilio.com:3478" }
-            ]
-          }
-        };
-
-        const mp = {
-          peer: null,
-          conn: null,
-          isHost: false,
-          connected: false,
-          roomCode: "",
-          nick: "Игрок",
-          remotePlayer: {
-            active: false,
-            nick: "Друг",
-            x: 80,
-            y: 0,
-            vx: 0,
-            vy: 0,
-            angle: -Math.PI / 2,
-            isBoosting: false,
-            wanted: 0,
-            lastSeen: 0
-          },
-          lastSend: 0,
-          hitCooldown: 0
-        };
-
-        const mpNickInput = document.getElementById("mp-nick-input");
-        const mpCreateBtn = document.getElementById("mp-create-btn");
-        const mpRoomBox = document.getElementById("mp-room-box");
-        const mpRoomCodeEl = document.getElementById("mp-room-code");
-        const mpCopyBtn = document.getElementById("mp-copy-btn");
-        const mpJoinInput = document.getElementById("mp-join-input");
-        const mpJoinBtn = document.getElementById("mp-join-btn");
-        const mpStatusText = document.getElementById("mp-status-text");
-
-        function setMpStatus(text, color = "#ffd166") {
-          mpStatusText.textContent = text;
-          mpStatusText.style.color = color;
-          hudMpBtn.textContent = mp.connected ? "🌐 ОНЛАЙН (2)" : "🌐 ОНЛАЙН (1)";
-          hudMpBtn.style.color = mp.connected ? "#4dff91" : "#56e1ff";
-        }
-
-        function sendMpEvent(payload) {
-          if (mp.connected && mp.conn && mp.conn.open) {
-            try {
-              mp.conn.send(payload);
-            } catch (e) {}
-          }
-        }
-
-        function setupConnection(conn) {
-          mp.conn = conn;
-          conn.on("open", () => {
-            mp.connected = true;
-            mp.remotePlayer.active = true;
-            mp.remotePlayer.lastSeen = performance.now();
-            setMpStatus("Подключено! Игрок в сети", "#4dff91");
-            addPopup(player.x, player.y - 36, "ИГРОК ПОДКЛЮЧИЛСЯ!", "#4dff91");
-
-            if (mp.isHost) {
-              sendMpEvent({
-                type: "beacon",
-                x: missionBeacon.x,
-                y: missionBeacon.y
-              });
-            }
-          });
-
-          conn.on("data", (data) => {
-            if (!data || typeof data !== "object") return;
-            if (data.type === "state") {
-              mp.remotePlayer.active = true;
-              mp.remotePlayer.nick = data.nick || "Друг";
-              mp.remotePlayer.x = data.x;
-              mp.remotePlayer.y = data.y;
-              mp.remotePlayer.vx = data.vx || 0;
-              mp.remotePlayer.vy = data.vy || 0;
-              mp.remotePlayer.angle = data.angle;
-              mp.remotePlayer.isBoosting = !!data.isBoosting;
-              mp.remotePlayer.wanted = data.wanted || 0;
-              mp.remotePlayer.lastSeen = performance.now();
-            } else if (data.type === "beacon") {
-              missionBeacon.x = data.x;
-              missionBeacon.y = data.y;
-            } else if (data.type === "explosion") {
-              triggerVehicleExplosion(data.x, data.y, data.color || "#ff9f1c", false);
-            } else if (data.type === "bump") {
-              player.vx += data.impX || 0;
-              player.vy += data.impY || 0;
-              screenShake = Math.max(screenShake, 7);
-              audio.playCrash();
-            }
-          });
-
-          conn.on("close", () => {
-            mp.connected = false;
-            mp.remotePlayer.active = false;
-            setMpStatus("Второй игрок отключился", "#ff5c7c");
-          });
-
-          conn.on("error", () => {
-            mp.connected = false;
-            mp.remotePlayer.active = false;
-            setMpStatus("Ошибка соединения", "#ff5c7c");
-          });
-        }
-
-        function createMultiplayerRoom() {
-          if (typeof Peer === "undefined") {
-            setMpStatus("Нет интернета для загрузки PeerJS", "#ff5c7c");
-            return;
-          }
-          mp.nick = (mpNickInput.value || "Хост").trim().slice(0, 12);
-          if (mp.peer) {
-            try { mp.peer.destroy(); } catch (e) {}
-          }
-          const code = String(Math.floor(1000 + Math.random() * 9000));
-          mp.roomCode = code;
-          mp.isHost = true;
-          setMpStatus("Создание комнаты...", "#56e1ff");
-
-          const peer = new Peer("np-room-" + code, peerConfig);
-          mp.peer = peer;
-
-          peer.on("open", () => {
-            mpRoomCodeEl.textContent = code;
-            mpRoomBox.classList.remove("hidden");
-            setMpStatus(`Комната ${code} готова! Ждём друга...`, "#4dff91");
-          });
-
-          peer.on("connection", (conn) => {
-            setupConnection(conn);
-          });
-
-          peer.on("error", (err) => {
-            setMpStatus("Ошибка сети: " + (err.type || "попробуй ещё раз"), "#ff5c7c");
-          });
-        }
-
-        function joinMultiplayerRoom() {
-          if (typeof Peer === "undefined") {
-            setMpStatus("Нет интернета для загрузки PeerJS", "#ff5c7c");
-            return;
-          }
-          const rawCode = (mpJoinInput.value || "").trim().replace(/[^0-9A-Za-z]/g, "");
-          if (!rawCode) {
-            setMpStatus("Введи код комнаты друга!", "#ff5c7c");
-            return;
-          }
-          mp.nick = (mpNickInput.value || "Гость").trim().slice(0, 12);
-          if (mp.peer) {
-            try { mp.peer.destroy(); } catch (e) {}
-          }
-          mp.isHost = false;
-          setMpStatus(`Подключение к ${rawCode}...`, "#56e1ff");
-
-          const peer = new Peer(peerConfig);
-          mp.peer = peer;
-
-          peer.on("open", () => {
-            const conn = peer.connect("np-room-" + rawCode, { reliable: false });
-            setupConnection(conn);
-          });
-
-          peer.on("error", () => {
-            setMpStatus("Комната не найдена или нет сети", "#ff5c7c");
-          });
-        }
-
-        function syncMultiplayer(nowMs) {
-          if (!mp.connected || !mp.conn || !mp.conn.open) return;
-          if (nowMs - mp.lastSend < 45) return;
-          mp.lastSend = nowMs;
-          sendMpEvent({
-            type: "state",
-            nick: mp.nick,
-            x: Math.round(player.x),
-            y: Math.round(player.y),
-            vx: Math.round(player.vx),
-            vy: Math.round(player.vy),
-            angle: Number(player.angle.toFixed(3)),
-            isBoosting: player.isBoosting,
-            wanted
-          });
-        }
-
-        // ==========================================
-        // 3. GAME STATE & ENTITIES
-        // ==========================================
-        let gameState = "menu";
-        let modalBeforeSettings = null;
-
-        let cash = 0;
-        let policeExplosions = 0;
-        let wanted = 0;
-        let maxWanted = 0;
-        let wantedTimer = 0;
-        let arrestProgress = 0;
-        let elapsedSeconds = 0;
-        let screenShake = 0;
-        let crashFlash = 0;
-        let nitroTick = 0;
-
-        const input = {
-          left: false,
-          right: false,
-          gas: false,
-          brake: false,
-          nitro: false
-        };
-
-        const player = {
-          x: 0,
-          y: 0,
-          vx: 0,
-          vy: 0,
-          angle: -Math.PI / 2,
-          w: 24,
-          h: 44,
-          color: "#ff4fd8",
-          nitro: 100,
-          isBoosting: false
-        };
-
-        const camera = {
-          x: 0,
-          y: 0
-        };
-
-        let missionBeacon = {
-          x: 0,
-          y: -640,
-          reward: 5000
-        };
-
-        const trafficCars = [];
-        const policeCars = [];
-        const shockwaves = [];
-        const particles = [];
-        const skidMarks = [];
-        const burnMarks = [];
-        const popups = [];
-
-        function formatMoney(v) {
-          return "$" + Math.max(0, Math.floor(v)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
-        }
-
-        function spawnNewBeacon() {
-          const ang = Math.random() * Math.PI * 2;
-          const dist = 560 + Math.random() * 560;
-          const rawX = Math.max(-WORLD_BOUND + 300, Math.min(WORLD_BOUND - 300, player.x + Math.cos(ang) * dist));
-          const rawY = Math.max(-WORLD_BOUND + 300, Math.min(WORLD_BOUND - 300, player.y + Math.sin(ang) * dist));
-
-          const snapX = Math.round(rawX / ROAD_SPACING) * ROAD_SPACING;
-          const snapY = Math.round(rawY / ROAD_SPACING) * ROAD_SPACING;
-
-          missionBeacon = {
-            x: snapX,
-            y: snapY,
-            reward: 5000
-          };
-
-          sendMpEvent({ type: "beacon", x: snapX, y: snapY });
-        }
-
-        function createTrafficCar(idx, farSpawn = true) {
-          const horizontal = idx % 2 === 0;
-          const dir = idx % 4 < 2 ? 1 : -1;
-          const laneOffset = 34;
-          const baseSpeed = 165 + (idx % 4) * 32;
-
-          const ang = Math.random() * Math.PI * 2;
-          const radius = farSpawn ? 780 + Math.random() * 520 : 260 + Math.random() * 750;
-          const approxX = player.x + Math.cos(ang) * radius;
-          const approxY = player.y + Math.sin(ang) * radius;
-
-          const roadX = Math.round(approxX / ROAD_SPACING) * ROAD_SPACING;
-          const roadY = Math.round(approxY / ROAD_SPACING) * ROAD_SPACING;
-
-          if (horizontal) {
-            return {
-              id: idx,
-              horizontal: true,
-              x: approxX,
-              y: roadY + (dir > 0 ? laneOffset : -laneOffset),
-              vx: baseSpeed * dir,
-              vy: 0,
-              angle: dir > 0 ? 0 : Math.PI,
-              baseSpeed,
-              w: 44,
-              h: 22,
-              color: NEON_COLORS[(idx + 1) % NEON_COLORS.length],
-              hitCooldown: 0,
-              respawn: 0,
-              offenderTimer: 0
-            };
-          } else {
-            return {
-              id: idx,
-              horizontal: false,
-              x: roadX + (dir > 0 ? -laneOffset : laneOffset),
-              y: approxY,
-              vx: 0,
-              vy: baseSpeed * dir,
-              angle: dir > 0 ? Math.PI / 2 : -Math.PI / 2,
-              baseSpeed,
-              w: 22,
-              h: 44,
-              color: NEON_COLORS[(idx + 2) % NEON_COLORS.length],
-              hitCooldown: 0,
-              respawn: 0,
-              offenderTimer: 0
-            };
-          }
-        }
-
-        function spawnPoliceCar(cop, suspectCar = null) {
-          const focusX = suspectCar ? suspectCar.x : player.x;
-          const focusY = suspectCar ? suspectCar.y : player.y;
-          const ang = Math.random() * Math.PI * 2;
-          const rad = 520 + Math.random() * 240;
-
-          cop.x = focusX + Math.cos(ang) * rad;
-          cop.y = focusY + Math.sin(ang) * rad;
-          cop.vx = 0;
-          cop.vy = 0;
-          cop.angle = Math.atan2(focusY - cop.y, focusX - cop.x);
-          cop.active = true;
-          cop.respawn = 0;
-          cop.ramCooldown = 0;
-          cop.targetType = suspectCar ? "suspect" : "player";
-          cop.targetRef = suspectCar || null;
-        }
-
-        function resetGame() {
-          cash = 0;
-          policeExplosions = 0;
-          wanted = 0;
-          maxWanted = 0;
-          wantedTimer = 0;
-          arrestProgress = 0;
-          elapsedSeconds = 0;
-          screenShake = 0;
-          crashFlash = 0;
-
-          player.x = mp.connected && !mp.isHost ? 70 : 0;
-          player.y = 0;
-          player.vx = 0;
-          player.vy = 0;
-          player.angle = -Math.PI / 2;
-          player.nitro = 100;
-          player.isBoosting = false;
-
-          camera.x = player.x;
-          camera.y = player.y;
-
-          trafficCars.length = 0;
-          for (let i = 0; i < 24; i++) {
-            trafficCars.push(createTrafficCar(i, false));
-          }
-
-          policeCars.length = 0;
-          for (let i = 0; i < 6; i++) {
-            policeCars.push({
-              id: i,
-              active: false,
-              respawn: 0,
-              x: 0,
-              y: 0,
-              vx: 0,
-              vy: 0,
-              angle: 0,
-              speed: 270 + i * 16,
-              w: 24,
-              h: 44,
-              ramCooldown: 0,
-              targetType: "player",
-              targetRef: null
-            });
-          }
-
-          shockwaves.length = 0;
-          particles.length = 0;
-          skidMarks.length = 0;
-          burnMarks.length = 0;
-          popups.length = 0;
-
-          if (!mp.connected || mp.isHost) {
-            spawnNewBeacon();
-          }
-
-          sirenOverlay.classList.add("hidden");
-          arrestBanner.classList.add("hidden");
-          gameoverModal.classList.add("hidden");
-          gameoverModal.classList.remove("flex");
-          updateHUD();
-        }
-
-        function updateHUD() {
-          cashEl.textContent = formatMoney(cash);
-          starsEl.textContent = "★".repeat(wanted) + "☆".repeat(5 - wanted);
-          explosionsEl.textContent = `💥 ${policeExplosions}`;
-
-          const spdMag = Math.hypot(player.vx, player.vy);
-          speedEl.textContent = `${Math.round(spdMag * 0.42)} км/ч`;
-
-          const distMeters = Math.round(Math.hypot(missionBeacon.x - player.x, missionBeacon.y - player.y) / 6);
-          targetEl.textContent = `+$5 000 • ${distMeters}м`;
-          nitroBar.style.width = `${Math.round(player.nitro)}%`;
-
-          if (wanted > 0) {
-            statusEl.textContent = `ПОГОНЯ • РОЗЫСК ${wanted}★`;
-            statusEl.style.color = "#ff5c7c";
-          } else {
-            const hasOffender = trafficCars.some((c) => c.respawn <= 0 && c.offenderTimer > 0);
-            statusEl.textContent = hasOffender ? "КОПЫ К НАРУШИТЕЛЮ" : "МИССИЯ: МАЯК $";
-            statusEl.style.color = hasOffender ? "#ffd166" : "#56e1ff";
-          }
-        }
-
-        function addPopup(x, y, text, color) {
-          popups.push({ x, y, text, color, alpha: 1, vy: -52 });
-        }
-
-        function addPlayerStar(amount = 1) {
-          wanted = Math.min(5, wanted + amount);
-          maxWanted = Math.max(maxWanted, wanted);
-          wantedTimer = 13.0;
-          sirenOverlay.classList.remove("hidden");
-          updateHUD();
-        }
-
-        function dispatchPoliceToOffender(offender) {
-          offender.offenderTimer = 12.0;
-          let unit = policeCars.find((c) => !c.active && c.respawn <= 0);
-          if (!unit) {
-            unit = policeCars.find((c) => c.respawn <= 0 && c.targetType !== "player");
-          }
-          if (unit) {
-            spawnPoliceCar(unit, offender);
-          }
-        }
-
-        function triggerVehicleExplosion(x, y, accentColor = "#ff9f1c", localReward = true) {
-          audio.playExplosion();
-          screenShake = Math.max(screenShake, 22);
-          crashFlash = 0.25;
-
-          if (localReward) {
-            policeExplosions += 1;
-            cash += 1000;
-            sendMpEvent({ type: "explosion", x, y, color: accentColor });
-          }
-
-          burnMarks.push({
-            x,
-            y,
-            radius: 34 + Math.random() * 12,
-            alpha: 0.72
-          });
-          if (burnMarks.length > 50) burnMarks.shift();
-
-          shockwaves.push({
-            x,
-            y,
-            radius: 10,
-            maxRadius: 175,
-            color: "#ff9f1c",
-            alpha: 0.95
-          });
-          shockwaves.push({
-            x,
-            y,
-            radius: 6,
-            maxRadius: 120,
-            color: "#38bdf8",
-            alpha: 0.85
-          });
-
-          const palette = ["#ffffff", "#ffd166", "#ff9f1c", "#ff3b6b", accentColor];
-          for (let i = 0; i < 40; i++) {
-            const ang = Math.random() * Math.PI * 2;
-            const spd = 65 + Math.random() * 420;
-            const isSmoke = i >= 30;
-            particles.push({
-              x,
-              y,
-              vx: Math.cos(ang) * spd,
-              vy: Math.sin(ang) * spd,
-              size: isSmoke ? 10 + Math.random() * 11 : 3.5 + Math.random() * 6.5,
-              color: isSmoke ? "#1e1a30" : palette[i % palette.length],
-              alpha: 1,
-              decay: isSmoke ? 0.75 + Math.random() * 0.4 : 1.2 + Math.random() * 1.0,
-              isSmoke
-            });
-          }
-
-          const dPlayer = Math.hypot(player.x - x, player.y - y);
-          if (dPlayer < 220 && dPlayer > 1) {
-            const push = ((220 - dPlayer) / 220) * 220;
-            const a = Math.atan2(player.y - y, player.x - x);
-            player.vx += Math.cos(a) * push;
-            player.vy += Math.sin(a) * push;
-          }
-        }
-
-        function triggerArrestGameOver() {
-          gameState = "gameover";
-          audio.playBusted();
-          sirenOverlay.classList.add("hidden");
-          arrestBanner.classList.add("hidden");
-
-          input.left = input.right = input.gas = input.brake = input.nitro = false;
-          document.querySelectorAll(".touch-btn").forEach((b) => b.classList.remove("active"));
-
-          const mins = String(Math.floor(elapsedSeconds / 60)).padStart(2, "0");
-          const secs = String(Math.floor(elapsedSeconds % 60)).padStart(2, "0");
-
-          statCashEl.textContent = formatMoney(cash);
-          statExplosionsEl.textContent = String(policeExplosions);
-          statTimeEl.textContent = `${mins}:${secs}`;
-          statStarsEl.textContent = "★".repeat(maxWanted) + "☆".repeat(5 - maxWanted);
-
-          gameoverModal.classList.remove("hidden");
-          gameoverModal.classList.add("flex");
-        }
-
-        function carsCollide(ax, ay, aw, ah, bx, by, bw, bh) {
-          const rA = (aw + ah) * 0.27;
-          const rB = (bw + bh) * 0.27;
-          return Math.hypot(ax - bx, ay - by) < (rA + rB);
-        }
-
-        // ==========================================
-        // 4. RESPONSIVE CANVAS & MOBILE INPUTS
-        // ==========================================
-        function resizeCanvas() {
-          const dpr = Math.min(window.devicePixelRatio || 1, 2);
-          canvas.width = Math.floor(window.innerWidth * dpr);
-          canvas.height = Math.floor(window.innerHeight * dpr);
-          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        }
-
-        window.addEventListener("resize", resizeCanvas);
-        resizeCanvas();
-
-        function bindTouchButton(id, key) {
-          const el = document.getElementById(id);
-          if (!el) return;
-          const activePointers = new Set();
-
-          const press = (e) => {
-            if (e.cancelable) e.preventDefault();
-            audio.init();
-            if (e.pointerId !== undefined) activePointers.add(e.pointerId);
-            input[key] = true;
-            el.classList.add("active");
-          };
-
-          const release = (e) => {
-            if (e && e.cancelable) e.preventDefault();
-            if (e && e.pointerId !== undefined) {
-              activePointers.delete(e.pointerId);
-              if (activePointers.size > 0) return;
-            }
-            input[key] = false;
-            el.classList.remove("active");
-          };
-
-          el.addEventListener("pointerdown", press);
-          el.addEventListener("pointerup", release);
-          el.addEventListener("pointercancel", release);
-          el.addEventListener("lostpointercapture", release);
-          el.addEventListener("touchstart", press, { passive: false });
-          el.addEventListener("touchend", release, { passive: false });
-          el.addEventListener("touchcancel", release, { passive: false });
-          el.addEventListener("mousedown", press);
-          window.addEventListener("mouseup", release);
-        }
-
-        bindTouchButton("btn-left", "left");
-        bindTouchButton("btn-right", "right");
-        bindTouchButton("btn-gas", "gas");
-        bindTouchButton("btn-brake", "brake");
-        bindTouchButton("btn-nitro", "nitro");
-
-        window.addEventListener("keydown", (e) => {
-          if (document.activeElement && document.activeElement.tagName === "INPUT") return;
-          if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A" || e.key === "ф" || e.key === "Ф") input.left = true;
-          if (e.key === "ArrowRight" || e.key === "d" || e.key === "D" || e.key === "в" || e.key === "В") input.right = true;
-          if (e.key === "ArrowUp" || e.key === "w" || e.key === "W" || e.key === "ц" || e.key === "Ц") input.gas = true;
-          if (e.key === "ArrowDown" || e.key === "s" || e.key === "S" || e.key === "ы" || e.key === "Ы" || e.key === "і" || e.key === "І") input.brake = true;
-          if (e.key === " ") input.nitro = true;
-        });
-
-        window.addEventListener("keyup", (e) => {
-          if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A" || e.key === "ф" || e.key === "Ф") input.left = false;
-          if (e.key === "ArrowRight" || e.key === "d" || e.key === "D" || e.key === "в" || e.key === "В") input.right = false;
-          if (e.key === "ArrowUp" || e.key === "w" || e.key === "W" || e.key === "ц" || e.key === "Ц") input.gas = false;
-          if (e.key === "ArrowDown" || e.key === "s" || e.key === "S" || e.key === "ы" || e.key === "Ы" || e.key === "і" || e.key === "І") input.brake = false;
-          if (e.key === " ") input.nitro = false;
-        });
-
-        function openSettings() {
-          audio.init();
-          if (!startModal.classList.contains("hidden")) {
-            modalBeforeSettings = "menu";
-            startModal.classList.add("hidden");
-          } else if (!gameoverModal.classList.contains("hidden")) {
-            modalBeforeSettings = "gameover";
-            gameoverModal.classList.add("hidden");
-            gameoverModal.classList.remove("flex");
-          } else {
-            modalBeforeSettings = null;
-          }
-          settingsModal.classList.remove("hidden");
-          settingsModal.classList.add("flex");
-        }
-
-        function closeSettings() {
-          settingsModal.classList.add("hidden");
-          settingsModal.classList.remove("flex");
-          if (modalBeforeSettings === "menu") {
-            startModal.classList.remove("hidden");
-          } else if (modalBeforeSettings === "gameover") {
-            gameoverModal.classList.remove("hidden");
-            gameoverModal.classList.add("flex");
-          }
-          modalBeforeSettings = null;
-        }
-
-        function openMpModal() {
-          audio.init();
-          startModal.classList.add("hidden");
-          mpModal.classList.remove("hidden");
-          mpModal.classList.add("flex");
-        }
-
-        function closeMpModal() {
-          mpModal.classList.add("hidden");
-          mpModal.classList.remove("flex");
-          if (gameState !== "playing") {
-            resetGame();
-            gameState = "playing";
-          }
-        }
-
-        document.getElementById("menu-start-btn").addEventListener("click", () => {
-          audio.init();
-          startModal.classList.add("hidden");
-          resetGame();
-          gameState = "playing";
-        });
-
-        document.getElementById("menu-mp-btn").addEventListener("click", openMpModal);
-        hudMpBtn.addEventListener("click", openMpModal);
-        mpCreateBtn.addEventListener("click", createMultiplayerRoom);
-        mpJoinBtn.addEventListener("click", joinMultiplayerRoom);
-        mpCopyBtn.addEventListener("click", () => {
-          if (mp.roomCode && navigator.clipboard) {
-            navigator.clipboard.writeText(mp.roomCode).catch(() => {});
-            mpCopyBtn.textContent = "OK!";
-            setTimeout(() => (mpCopyBtn.textContent = "КОПИЯ"), 1200);
-          }
-        });
-        document.getElementById("mp-play-btn").addEventListener("click", closeMpModal);
-        document.getElementById("mp-close-btn").addEventListener("click", closeMpModal);
-
-        document.getElementById("menu-settings-btn").addEventListener("click", openSettings);
-        document.getElementById("hud-settings-btn").addEventListener("click", openSettings);
-        document.getElementById("settings-close-btn").addEventListener("click", closeSettings);
-
-        hudMuteBtn.addEventListener("click", toggleMute);
-        menuMuteBtn.addEventListener("click", toggleMute);
-        settingSoundToggle.addEventListener("click", toggleMute);
-
-        volumeSlider.addEventListener("input", (e) => {
-          const val = Number(e.target.value);
-          settings.volume = val / 100;
-          volumeLabel.textContent = `${val}%`;
-          if (val > 0 && settings.muted) {
-            settings.muted = false;
-            syncSoundUI();
-          }
-        });
-
-        steerSlider.addEventListener("input", (e) => {
-          const val = Number(e.target.value);
-          settings.steerFactor = val / 100;
-          steerLabel.textContent = `${val}%`;
-        });
-
-        document.getElementById("hud-restart-btn").addEventListener("click", () => {
-          audio.init();
-          startModal.classList.add("hidden");
-          settingsModal.classList.add("hidden");
-          settingsModal.classList.remove("flex");
-          resetGame();
-          gameState = "playing";
-        });
-
-        document.getElementById("gameover-retry-btn").addEventListener("click", () => {
-          audio.init();
-          resetGame();
-          gameState = "playing";
-        });
-
-        // ==========================================
-        // 5. PHYSICS, FAULT LOGIC & MULTIPLAYER SYNC
-        // ==========================================
-        function update(dt, nowMs) {
-          if (gameState !== "playing") return;
-
-          elapsedSeconds += dt;
-          if (nitroTick > 0) nitroTick -= dt;
-          if (mp.hitCooldown > 0) mp.hitCooldown = Math.max(0, mp.hitCooldown - dt);
-
-          const speedMag = Math.hypot(player.vx, player.vy);
-          player.isBoosting = input.nitro && player.nitro > 4 && (input.gas || speedMag > 45);
-
-          if (player.isBoosting) {
-            player.nitro = Math.max(0, player.nitro - 34 * dt);
-            if (nitroTick <= 0) {
-              audio.playNitro();
-              nitroTick = 0.28;
-            }
-          } else {
-            player.nitro = Math.min(100, player.nitro + 18 * dt);
-          }
-
-          const fx = Math.cos(player.angle);
-          const fy = Math.sin(player.angle);
-          const rx = -fy;
-          const ry = fx;
-
-          let forwardVel = player.vx * fx + player.vy * fy;
-          let lateralVel = player.vx * rx + player.vy * ry;
-
-          if (speedMag > 12) {
-            const steerDir = forwardVel >= -5 ? 1 : -1;
-            const steerRate = 3.55 * settings.steerFactor * Math.min(1, speedMag / 95 + 0.35);
-            if (input.left) player.angle -= steerRate * dt * steerDir;
-            if (input.right) player.angle += steerRate * dt * steerDir;
-          }
-
-          const accel = player.isBoosting ? 820 : 520;
-          const maxFwd = player.isBoosting ? 580 : 410;
-
-          if (input.gas || player.isBoosting) {
-            forwardVel += accel * dt;
-          } else if (input.brake) {
-            forwardVel -= 500 * dt;
-          } else {
-            forwardVel *= Math.pow(0.28, dt);
-          }
-
-          forwardVel = Math.max(-190, Math.min(maxFwd, forwardVel));
-          const grip = ((input.left || input.right) && Math.abs(forwardVel) > 190) ? 0.04 : 0.002;
-          lateralVel *= Math.pow(grip, dt);
-
-          const nfx = Math.cos(player.angle);
-          const nfy = Math.sin(player.angle);
-          const nrx = -nfy;
-          const nry = nfx;
-
-          player.vx = nfx * forwardVel + nrx * lateralVel;
-          player.vy = nfy * forwardVel + nry * lateralVel;
-
-          if ((player.isBoosting || Math.abs(lateralVel) > 40) && Math.random() < 0.65) {
-            skidMarks.push({
-              x: player.x - nfx * 16,
-              y: player.y - nfy * 16,
-              alpha: 0.42
-            });
-            if (skidMarks.length > 140) skidMarks.shift();
-          }
-
-          player.x = Math.max(-WORLD_BOUND, Math.min(WORLD_BOUND, player.x + player.vx * dt));
-          player.y = Math.max(-WORLD_BOUND, Math.min(WORLD_BOUND, player.y + player.vy * dt));
-
-          if (mp.connected && mp.remotePlayer.active) {
-            if (nowMs - mp.remotePlayer.lastSeen > 5000) {
-              mp.remotePlayer.active = false;
-            } else {
-              mp.remotePlayer.x += mp.remotePlayer.vx * dt * 0.45;
-              mp.remotePlayer.y += mp.remotePlayer.vy * dt * 0.45;
-
-              if (carsCollide(player.x, player.y, player.w, player.h, mp.remotePlayer.x, mp.remotePlayer.y, 24, 44)) {
-                const dxM = (mp.remotePlayer.x - player.x) || 1;
-                const dyM = (mp.remotePlayer.y - player.y) || 0;
-                const dM = Math.hypot(dxM, dyM) || 1;
-                const uxM = dxM / dM;
-                const uyM = dyM / dM;
-
-                player.x -= uxM * 9;
-                player.y -= uyM * 9;
-                player.vx -= uxM * 160;
-                player.vy -= uyM * 160;
-
-                if (mp.hitCooldown <= 0) {
-                  mp.hitCooldown = 0.6;
-                  screenShake = Math.max(screenShake, 8);
-                  audio.playCrash();
-                  sendMpEvent({ type: "bump", impX: uxM * 180, impY: uyM * 180 });
-                }
-              }
-            }
-          }
-
-          syncMultiplayer(nowMs);
-
-          if (!mp.connected && Math.hypot(missionBeacon.x - player.x, missionBeacon.y - player.y) > 2200) {
-            spawnNewBeacon();
-          }
-
-          if (Math.hypot(player.x - missionBeacon.x, player.y - missionBeacon.y) < 54) {
-            cash += missionBeacon.reward;
-            audio.playCash();
-            addPopup(missionBeacon.x, missionBeacon.y - 16, "+$5 000", "#4dff91");
-            spawnNewBeacon();
-          }
-
-          for (let i = 0; i < trafficCars.length; i++) {
-            const car = trafficCars[i];
-            if (car.respawn > 0) {
-              car.respawn -= dt;
-              if (car.respawn <= 0) {
-                trafficCars[i] = createTrafficCar(car.id, true);
-              }
-              continue;
-            }
-
-            if (car.hitCooldown > 0) car.hitCooldown = Math.max(0, car.hitCooldown - dt);
-            if (car.offenderTimer > 0) car.offenderTimer = Math.max(0, car.offenderTimer - dt);
-
-            const targetVx = car.horizontal ? Math.sign(car.vx || 1) * car.baseSpeed : 0;
-            const targetVy = !car.horizontal ? Math.sign(car.vy || 1) * car.baseSpeed : 0;
-            car.vx += (targetVx - car.vx) * Math.min(1, dt * 1.4);
-            car.vy += (targetVy - car.vy) * Math.min(1, dt * 1.4);
-            if (Math.hypot(car.vx, car.vy) > 15) {
-              car.angle = Math.atan2(car.vy, car.vx);
-            }
-
-            car.x += car.vx * dt;
-            car.y += car.vy * dt;
-
-            if (Math.hypot(car.x - player.x, car.y - player.y) > 1650) {
-              trafficCars[i] = createTrafficCar(car.id, true);
-              continue;
-            }
-
-            for (let k = i + 1; k < trafficCars.length; k++) {
-              const other = trafficCars[k];
-              if (other.respawn > 0 || other.hitCooldown > 0) continue;
-              if (carsCollide(car.x, car.y, car.w, car.h, other.x, other.y, other.w, other.h)) {
-                const dxTT = (other.x - car.x) || 1;
-                const dyTT = (other.y - car.y) || 0;
-                const dTT = Math.hypot(dxTT, dyTT) || 1;
-                const uxTT = dxTT / dTT;
-                const uyTT = dyTT / dTT;
-
-                car.x -= uxTT * 6;
-                car.y -= uyTT * 6;
-                other.x += uxTT * 6;
-                other.y += uyTT * 6;
-
-                const offender = Math.hypot(car.vx, car.vy) >= Math.hypot(other.vx, other.vy) ? car : other;
-                const victim = offender === car ? other : car;
-
-                offender.vx = -offender.vx * 0.55;
-                offender.vy = -offender.vy * 0.55;
-                victim.vx += uxTT * 120;
-                victim.vy += uyTT * 120;
-
-                car.hitCooldown = 1.25;
-                other.hitCooldown = 1.25;
-                audio.playCrash();
-                dispatchPoliceToOffender(offender);
-                addPopup(offender.x, offender.y - 20, "ВИНОВНИК! КОПЫ К НЕМУ", "#ffd166");
-              }
-            }
-
-            if (carsCollide(player.x, player.y, player.w, player.h, car.x, car.y, car.w, car.h)) {
-              const dx = (car.x - player.x) || 1;
-              const dy = (car.y - player.y) || 0;
-              const d = Math.hypot(dx, dy) || 1;
-              const ux = dx / d;
-              const uy = dy / d;
-
-              player.x -= ux * 8;
-              player.y -= uy * 8;
-              car.x += ux * 10;
-              car.y += uy * 10;
-
-              const playerTowardCar = player.vx * ux + player.vy * uy;
-              const carTowardPlayer = -(car.vx * ux + car.vy * uy);
-              const pSpd = Math.hypot(player.vx, player.vy);
-
-              const playerIsRamming =
-                playerTowardCar > 120 &&
-                playerTowardCar > carTowardPlayer + 45 &&
-                (player.isBoosting || (input.gas && pSpd > 170));
-
-              const impact = Math.max(140, Math.hypot(player.vx - car.vx, player.vy - car.vy) * 0.8);
-              car.vx += ux * impact * 1.1;
-              car.vy += uy * impact * 1.1;
-              player.vx -= ux * impact * 0.35;
-              player.vy -= uy * impact * 0.35;
-
-              if (car.hitCooldown <= 0) {
-                car.hitCooldown = 1.25;
-                screenShake = Math.max(screenShake, 8);
-                audio.playCrash();
-
-                if (playerIsRamming) {
-                  crashFlash = 0.2;
-                  addPlayerStar(1);
-                  addPopup(player.x, player.y - 22, "ТЫ ВЛЕТЕЛ! +1★", "#ff5c7c");
-                } else {
-                  dispatchPoliceToOffender(car);
-                  addPopup(car.x, car.y - 22, "ОН ВИНОВАТ! КОПЫ К НЕМУ", "#56e1ff");
-                }
-              }
-            }
-          }
-
-          let closeCops = 0;
-          let nearestCopDist = Infinity;
-
-          for (let i = 0; i < policeCars.length; i++) {
-            const cop = policeCars[i];
-            if (cop.respawn > 0) {
-              cop.respawn -= dt;
-              continue;
-            }
-
-            const suspect = cop.targetRef;
-            const chasingSuspect =
-              cop.targetType === "suspect" &&
-              suspect &&
-              suspect.respawn <= 0 &&
-              suspect.offenderTimer > 0 &&
-              Math.hypot(suspect.x - player.x, suspect.y - player.y) < 1550;
-
-            const shouldBeActive = chasingSuspect || i < Math.min(6, wanted + (wanted > 0 ? 1 : 0));
-            if (!shouldBeActive) {
-              cop.active = false;
-              cop.targetType = "player";
-              cop.targetRef = null;
-              continue;
-            }
-
-            if (!cop.active || Math.hypot(cop.x - player.x, cop.y - player.y) > 1750) {
-              spawnPoliceCar(cop, chasingSuspect ? suspect : null);
-            }
-
-            if (cop.ramCooldown > 0) cop.ramCooldown = Math.max(0, cop.ramCooldown - dt);
-
-            const tx = chasingSuspect ? suspect.x + suspect.vx * 0.2 : player.x + player.vx * 0.24;
-            const ty = chasingSuspect ? suspect.y + suspect.vy * 0.2 : player.y + player.vy * 0.24;
-            const dx = tx - cop.x;
-            const dy = ty - cop.y;
-            const distTarget = Math.hypot(dx, dy) || 1;
-            const distPlayer = Math.hypot(player.x - cop.x, player.y - cop.y) || 1;
-
-            if (!chasingSuspect) {
-              nearestCopDist = Math.min(nearestCopDist, distPlayer);
-              if (distPlayer < 130) closeCops++;
-            }
-
-            const desiredAngle = Math.atan2(dy, dx);
-            let diff = desiredAngle - cop.angle;
-            while (diff > Math.PI) diff -= Math.PI * 2;
-            while (diff < -Math.PI) diff += Math.PI * 2;
-            cop.angle += Math.max(-3.9 * dt, Math.min(3.9 * dt, diff));
-
-            const copSpd = chasingSuspect ? Math.max(240, suspect.baseSpeed + 125) : cop.speed + wanted * 16;
-            cop.vx = Math.cos(cop.angle) * copSpd;
-            cop.vy = Math.sin(cop.angle) * copSpd;
-            cop.x += (dx / distTarget) * copSpd * dt;
-            cop.y += (dy / distTarget) * copSpd * dt;
-
-            let blewUp = false;
-            for (let t = 0; t < trafficCars.length; t++) {
-              const tCar = trafficCars[t];
-              if (tCar.respawn > 0) continue;
-              if (carsCollide(cop.x, cop.y, cop.w, cop.h, tCar.x, tCar.y, tCar.w, tCar.h)) {
-                const ex = (cop.x + tCar.x) / 2;
-                const ey = (cop.y + tCar.y) / 2;
-                triggerVehicleExplosion(ex, ey, tCar.color, true);
-                cop.active = false;
-                cop.respawn = 5.5;
-                cop.targetType = "player";
-                cop.targetRef = null;
-                tCar.respawn = 5.0;
-                tCar.offenderTimer = 0;
-                addPopup(ex, ey - 22, "ВЗРЫВ! +$1 000", "#ff9f1c");
-                blewUp = true;
-                break;
-              }
-            }
-            if (blewUp) continue;
-
-            for (let j = i + 1; j < policeCars.length; j++) {
-              const other = policeCars[j];
-              if (!other.active || other.respawn > 0) continue;
-              if (carsCollide(cop.x, cop.y, cop.w, cop.h, other.x, other.y, other.w, other.h)) {
-                const ex = (cop.x + other.x) / 2;
-                const ey = (cop.y + other.y) / 2;
-                triggerVehicleExplosion(ex, ey, "#38bdf8", true);
-                cop.active = false;
-                cop.respawn = 5.5;
-                cop.targetType = "player";
-                cop.targetRef = null;
-                other.active = false;
-                other.respawn = 6.0;
-                other.targetType = "player";
-                other.targetRef = null;
-                addPopup(ex, ey - 22, "ДВОЙНОЙ ВЗРЫВ! +$1 000", "#ffd166");
-                blewUp = true;
-                break;
-              }
-            }
-            if (blewUp) continue;
-
-            if (!chasingSuspect && carsCollide(player.x, player.y, player.w, player.h, cop.x, cop.y, cop.w, cop.h)) {
-              const ex = (cop.x + player.x) / 2;
-              const ey = (cop.y + player.y) / 2;
-              triggerVehicleExplosion(ex, ey, "#ff3b6b", true);
-              cop.active = false;
-              cop.respawn = 5.0;
-              cop.targetType = "player";
-              cop.targetRef = null;
-
-              const pushAng = Math.atan2(player.y - cop.y, player.x - cop.x);
-              player.vx = player.vx * 0.55 + Math.cos(pushAng) * 115;
-              player.vy = player.vy * 0.55 + Math.sin(pushAng) * 115;
-              arrestProgress = Math.min(100, arrestProgress + 36);
-              addPopup(ex, ey - 22, "ВЗРЫВ КОПА! +$1 000", "#ff5c7c");
-            }
-          }
-
-          if (wanted > 0 && closeCops > 0) {
-            const speedMult = Math.hypot(player.vx, player.vy) < 120 ? 1.55 : 0.85;
-            arrestProgress = Math.min(100, arrestProgress + (42 + closeCops * 22) * speedMult * dt);
-          } else {
-            arrestProgress = Math.max(0, arrestProgress - 32 * dt);
-          }
-
-          if (arrestProgress > 4) {
-            arrestBanner.classList.remove("hidden");
-            arrestBar.style.width = `${Math.round(arrestProgress)}%`;
-          } else {
-            arrestBanner.classList.add("hidden");
-          }
-
-          if (arrestProgress >= 100) {
-            triggerArrestGameOver();
-            return;
-          }
-
-          const anyActiveCop = policeCars.some((c) => c.active && c.respawn <= 0);
-          audio.updateContinuous(Math.hypot(player.vx, player.vy), wanted > 0 || anyActiveCop, nowMs);
-
-          if (wanted > 0) {
-            if (nearestCopDist > 490) {
-              wantedTimer -= dt;
-              if (wantedTimer <= 0) {
-                wanted = Math.max(0, wanted - 1);
-                wantedTimer = wanted > 0 ? 11.0 : 0;
-                if (wanted === 0) {
-                  sirenOverlay.classList.add("hidden");
-                  addPopup(player.x, player.y - 20, "РОЗЫСК СНЯТ!", "#56e1ff");
-                }
-              }
-            } else {
-              wantedTimer = Math.max(wantedTimer, 6.0);
-            }
-          }
-
-          const camSmooth = 1 - Math.pow(0.0005, dt);
-          camera.x += (player.x - camera.x) * camSmooth;
-          camera.y += (player.y - camera.y) * camSmooth;
-
-          if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 36);
-          if (crashFlash > 0) crashFlash = Math.max(0, crashFlash - dt);
-
-          for (let i = shockwaves.length - 1; i >= 0; i--) {
-            const sw = shockwaves[i];
-            sw.radius += (sw.maxRadius - sw.radius) * Math.min(1, dt * 8.5);
-            sw.alpha -= dt * 1.65;
-            if (sw.alpha <= 0) shockwaves.splice(i, 1);
-          }
-
-          for (let i = particles.length - 1; i >= 0; i--) {
-            const pt = particles[i];
-            pt.x += pt.vx * dt;
-            pt.y += pt.vy * dt;
-            pt.vx *= Math.pow(0.15, dt);
-            pt.vy *= Math.pow(0.15, dt);
-            pt.alpha -= pt.decay * dt;
-            if (pt.isSmoke) pt.size += 15 * dt;
-            if (pt.alpha <= 0) particles.splice(i, 1);
-          }
-
-          for (let i = skidMarks.length - 1; i >= 0; i--) {
-            skidMarks[i].alpha -= dt * 0.14;
-            if (skidMarks[i].alpha <= 0) skidMarks.splice(i, 1);
-          }
-
-          for (let i = burnMarks.length - 1; i >= 0; i--) {
-            burnMarks[i].alpha -= dt * 0.025;
-            if (burnMarks[i].alpha <= 0) burnMarks.splice(i, 1);
-          }
-
-          for (let i = popups.length - 1; i >= 0; i--) {
-            popups[i].y += popups[i].vy * dt;
-            popups[i].alpha -= dt * 0.85;
-            if (popups[i].alpha <= 0) popups.splice(i, 1);
-          }
-
-          updateHUD();
-        }
-
-        // ==========================================
-        // 6. RENDERING
-        // ==========================================
-        function drawCar(x, y, angle, w, h, color, isCop = false, isBoosting = false, label = null) {
-          ctx.save();
-          ctx.translate(x, y);
-          ctx.rotate(angle + Math.PI / 2);
-
-          if (isBoosting) {
-            const flameLen = 20 + Math.random() * 14;
-            ctx.fillStyle = "#56e1ff";
-            ctx.shadowBlur = 16;
-            ctx.shadowColor = "#ff4fd8";
-            ctx.beginPath();
-            ctx.moveTo(-w * 0.28, h / 2);
-            ctx.lineTo(0, h / 2 + flameLen);
-            ctx.lineTo(w * 0.28, h / 2);
-            ctx.closePath();
-            ctx.fill();
-          }
-
-          ctx.shadowBlur = 16;
-          ctx.shadowColor = color;
-          ctx.fillStyle = color;
-          ctx.beginPath();
-          ctx.roundRect(-w / 2, -h / 2, w, h, 6);
-          ctx.fill();
-
-          ctx.shadowBlur = 0;
-          ctx.fillStyle = "#080614";
-          ctx.beginPath();
-          ctx.roundRect(-w / 2 + 3.5, -h / 4, w - 7, h / 2.6, 3);
-          ctx.fill();
-
-          if (isCop) {
-            const blink = Math.floor(performance.now() / 95) % 2 === 0;
-            ctx.fillStyle = blink ? "#38bdf8" : "#ff2e63";
-            ctx.fillRect(-w / 2 + 2, -2.5, w / 2 - 2, 5);
-            ctx.fillStyle = blink ? "#ff2e63" : "#38bdf8";
-            ctx.fillRect(0, -2.5, w / 2 - 2, 5);
-          }
-
-          ctx.restore();
-
-          if (label) {
-            ctx.save();
-            ctx.fillStyle = "#56e1ff";
-            ctx.font = "800 12px Inter, sans-serif";
-            ctx.textAlign = "center";
-            ctx.shadowBlur = 8;
-            ctx.shadowColor = "#000000";
-            ctx.fillText(label, x, y - 30);
-            ctx.restore();
-          }
-        }
-
-        function drawEdgeArrow(targetX, targetY, color, vw, vh) {
-          const dxT = targetX - camera.x;
-          const dyT = targetY - camera.y;
-          if (Math.abs(dxT) > vw * 0.44 || Math.abs(dyT) > vh * 0.44) {
-            const ang = Math.atan2(dyT, dxT);
-            const margin = 56;
-            const rx = vw / 2 - margin;
-            const ry = vh / 2 - margin;
-            const scale = Math.min(Math.abs(rx / Math.cos(ang)), Math.abs(ry / Math.sin(ang)));
-            const px = vw / 2 + Math.cos(ang) * scale;
-            const py = vh / 2 + Math.sin(ang) * scale;
-
-            ctx.save();
-            ctx.translate(px, py);
-            ctx.rotate(ang);
-            ctx.fillStyle = color;
-            ctx.shadowBlur = 14;
-            ctx.shadowColor = color;
-            ctx.beginPath();
-            ctx.moveTo(14, 0);
-            ctx.lineTo(-8, -9);
-            ctx.lineTo(-4, 0);
-            ctx.lineTo(-8, 9);
-            ctx.closePath();
-            ctx.fill();
-            ctx.restore();
-          }
-        }
-
-        function render() {
-          const vw = window.innerWidth;
-          const vh = window.innerHeight;
-
-          ctx.clearRect(0, 0, vw, vh);
-          ctx.fillStyle = "#080614";
-          ctx.fillRect(0, 0, vw, vh);
-
-          const shakeX = screenShake > 0 ? (Math.random() - 0.5) * screenShake : 0;
-          const shakeY = screenShake > 0 ? (Math.random() - 0.5) * screenShake : 0;
-          const viewLeft = camera.x - vw / 2;
-          const viewTop = camera.y - vh / 2;
-
-          ctx.save();
-          ctx.translate(-viewLeft + shakeX, -viewTop + shakeY);
-
-          const minorStep = 160;
-          const startMX = Math.floor(viewLeft / minorStep) * minorStep;
-          const endMX = viewLeft + vw + minorStep;
-          const startMY = Math.floor(viewTop / minorStep) * minorStep;
-          const endMY = viewTop + vh + minorStep;
-
-          ctx.strokeStyle = "rgba(86, 225, 255, 0.065)";
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          for (let gx = startMX; gx <= endMX; gx += minorStep) {
-            ctx.moveTo(gx, startMY);
-            ctx.lineTo(gx, endMY);
-          }
-          for (let gy = startMY; gy <= endMY; gy += minorStep) {
-            ctx.moveTo(startMX, gy);
-            ctx.lineTo(endMX, gy);
-          }
-          ctx.stroke();
-
-          const firstRX = Math.floor((viewLeft - ROAD_WIDTH) / ROAD_SPACING) * ROAD_SPACING;
-          const lastRX = Math.ceil((viewLeft + vw + ROAD_WIDTH) / ROAD_SPACING) * ROAD_SPACING;
-          const firstRY = Math.floor((viewTop - ROAD_WIDTH) / ROAD_SPACING) * ROAD_SPACING;
-          const lastRY = Math.ceil((viewTop + vh + ROAD_WIDTH) / ROAD_SPACING) * ROAD_SPACING;
-
-          for (let rx = firstRX; rx <= lastRX; rx += ROAD_SPACING) {
-            ctx.fillStyle = "rgba(21, 17, 42, 0.88)";
-            ctx.fillRect(rx - ROAD_WIDTH / 2, startMY, ROAD_WIDTH, endMY - startMY);
-
-            ctx.strokeStyle = "rgba(86, 225, 255, 0.34)";
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.moveTo(rx - ROAD_WIDTH / 2, startMY);
-            ctx.lineTo(rx - ROAD_WIDTH / 2, endMY);
-            ctx.moveTo(rx + ROAD_WIDTH / 2, startMY);
-            ctx.lineTo(rx + ROAD_WIDTH / 2, endMY);
-            ctx.stroke();
-
-            ctx.save();
-            ctx.strokeStyle = "rgba(255, 214, 102, 0.42)";
-            ctx.lineWidth = 3;
-            ctx.setLineDash([20, 20]);
-            ctx.beginPath();
-            ctx.moveTo(rx, startMY);
-            ctx.lineTo(rx, endMY);
-            ctx.stroke();
-            ctx.restore();
-          }
-
-          for (let ry = firstRY; ry <= lastRY; ry += ROAD_SPACING) {
-            ctx.fillStyle = "rgba(21, 17, 42, 0.88)";
-            ctx.fillRect(startMX, ry - ROAD_WIDTH / 2, endMX - startMX, ROAD_WIDTH);
-
-            ctx.strokeStyle = "rgba(255, 79, 216, 0.34)";
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.moveTo(startMX, ry - ROAD_WIDTH / 2);
-            ctx.lineTo(endMX, ry - ROAD_WIDTH / 2);
-            ctx.moveTo(startMX, ry + ROAD_WIDTH / 2);
-            ctx.lineTo(endMX, ry + ROAD_WIDTH / 2);
-            ctx.stroke();
-
-            ctx.save();
-            ctx.strokeStyle = "rgba(255, 214, 102, 0.42)";
-            ctx.lineWidth = 3;
-            ctx.setLineDash([20, 20]);
-            ctx.beginPath();
-            ctx.moveTo(startMX, ry);
-            ctx.lineTo(endMX, ry);
-            ctx.stroke();
-            ctx.restore();
-          }
-
-          for (let ix = firstRX; ix <= lastRX; ix += ROAD_SPACING) {
-            for (let iy = firstRY; iy <= lastRY; iy += ROAD_SPACING) {
-              const h = hashCell(ix / ROAD_SPACING, iy / ROAD_SPACING);
-              const col = NEON_COLORS[Math.floor(h * NEON_COLORS.length) % NEON_COLORS.length];
-              ctx.save();
-              ctx.strokeStyle = col + "48";
-              ctx.lineWidth = 2.5;
-              ctx.beginPath();
-              ctx.arc(ix, iy, 36, 0, Math.PI * 2);
-              ctx.stroke();
-              ctx.restore();
-            }
-          }
-
-          ctx.strokeStyle = "#ff4fd8";
-          ctx.lineWidth = 8;
-          ctx.strokeRect(-WORLD_BOUND, -WORLD_BOUND, WORLD_BOUND * 2, WORLD_BOUND * 2);
-
-          for (let i = 0; i < burnMarks.length; i++) {
-            const bm = burnMarks[i];
-            ctx.save();
-            ctx.globalAlpha = Math.max(0, bm.alpha);
-            const g = ctx.createRadialGradient(bm.x, bm.y, 4, bm.x, bm.y, bm.radius);
-            g.addColorStop(0, "rgba(10, 8, 16, 0.95)");
-            g.addColorStop(0.65, "rgba(255, 107, 53, 0.25)");
-            g.addColorStop(1, "rgba(10, 8, 16, 0)");
-            ctx.fillStyle = g;
-            ctx.beginPath();
-            ctx.arc(bm.x, bm.y, bm.radius, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.restore();
-          }
-
-          for (let i = 0; i < skidMarks.length; i++) {
-            const s = skidMarks[i];
-            ctx.fillStyle = `rgba(255, 79, 216, ${s.alpha * 0.45})`;
-            ctx.fillRect(s.x - 2, s.y - 2, 4, 4);
-          }
-
-          const pulse = 25 + Math.sin(performance.now() / 160) * 6;
-          ctx.save();
-          ctx.fillStyle = "rgba(77, 255, 145, 0.16)";
-          ctx.strokeStyle = "#4dff91";
-          ctx.lineWidth = 3;
-          ctx.shadowBlur = 20;
-          ctx.shadowColor = "#4dff91";
-          ctx.beginPath();
-          ctx.arc(missionBeacon.x, missionBeacon.y, pulse, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-
-          ctx.shadowBlur = 0;
-          ctx.fillStyle = "#4dff91";
-          ctx.font = "900 20px Inter, sans-serif";
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText("$", missionBeacon.x, missionBeacon.y + 1);
-          ctx.restore();
-
-          for (let i = 0; i < trafficCars.length; i++) {
-            const c = trafficCars[i];
-            if (c.respawn > 0) continue;
-            drawCar(c.x, c.y, c.angle, c.w, c.h, c.color, false, false);
-            if (c.offenderTimer > 0) {
-              ctx.save();
-              ctx.strokeStyle = "#ffd166";
-              ctx.lineWidth = 2.5;
-              ctx.beginPath();
-              ctx.arc(c.x, c.y, 29, 0, Math.PI * 2);
-              ctx.stroke();
-              ctx.restore();
-            }
-          }
-
-          for (let i = 0; i < policeCars.length; i++) {
-            const cop = policeCars[i];
-            if (!cop.active || cop.respawn > 0) continue;
-            drawCar(cop.x, cop.y, cop.angle, cop.w, cop.h, "#ffffff", true, false);
-          }
-
-          if (mp.connected && mp.remotePlayer.active) {
-            drawCar(
-              mp.remotePlayer.x,
-              mp.remotePlayer.y,
-              mp.remotePlayer.angle,
-              24,
-              44,
-              "#56e1ff",
-              false,
-              mp.remotePlayer.isBoosting,
-              mp.remotePlayer.nick
-            );
-          }
-
-          drawCar(
-            player.x,
-            player.y,
-            player.angle,
-            player.w,
-            player.h,
-            player.color,
-            false,
-            player.isBoosting,
-            mp.connected ? mp.nick : null
-          );
-
-          for (let i = 0; i < shockwaves.length; i++) {
-            const sw = shockwaves[i];
-            ctx.save();
-            ctx.globalAlpha = Math.max(0, sw.alpha);
-            ctx.strokeStyle = sw.color;
-            ctx.lineWidth = 4;
-            ctx.shadowBlur = 18;
-            ctx.shadowColor = sw.color;
-            ctx.beginPath();
-            ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
-            ctx.stroke();
-            ctx.restore();
-          }
-
-          for (let i = 0; i < particles.length; i++) {
-            const pt = particles[i];
-            ctx.save();
-            ctx.globalAlpha = Math.max(0, pt.alpha);
-            ctx.fillStyle = pt.color;
-            if (!pt.isSmoke) {
-              ctx.shadowBlur = 12;
-              ctx.shadowColor = pt.color;
-            }
-            ctx.beginPath();
-            ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.restore();
-          }
-
-          for (let i = 0; i < popups.length; i++) {
-            const p = popups[i];
-            ctx.save();
-            ctx.globalAlpha = Math.max(0, p.alpha);
-            ctx.fillStyle = p.color;
-            ctx.shadowBlur = 10;
-            ctx.shadowColor = p.color;
-            ctx.font = "900 18px Inter, sans-serif";
-            ctx.textAlign = "center";
-            ctx.fillText(p.text, p.x, p.y);
-            ctx.restore();
-          }
-
-          ctx.restore();
-
-          drawEdgeArrow(missionBeacon.x, missionBeacon.y, "#4dff91", vw, vh);
-          if (mp.connected && mp.remotePlayer.active) {
-            drawEdgeArrow(mp.remotePlayer.x, mp.remotePlayer.y, "#56e1ff", vw, vh);
-          }
-
-          if (crashFlash > 0) {
-            ctx.fillStyle = `rgba(255, 59, 107, ${crashFlash * 0.65})`;
-            ctx.fillRect(0, 0, vw, vh);
-          }
-        }
-
-        let lastTime = performance.now();
-        function loop(now) {
-          try {
-            const dt = Math.min(0.05, (now - lastTime) / 1000);
-            lastTime = now;
-            update(dt, now);
-            render();
-          } catch (e) {}
-          requestAnimationFrame(loop);
-        }
-
-        syncSoundUI();
-        resetGame();
-        requestAnimationFrame(loop);
-      } catch (initErr) {}
-    })();
-  </script>
+      } catch {}
+    }
+    goAuth('welcome');
+  })();
+</script>
 </body>
 </html>
